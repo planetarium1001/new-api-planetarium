@@ -227,11 +227,16 @@ esac
 # 契约自检：根 VERSION 必须保持 0 字节（上游语义；构建时才临时写入）。
 check_contract() {
   local rc=0 version_file="$ROOT/VERSION"
-  if [ -s "$version_file" ]; then
-    log "失败：根 VERSION 应为 0 字节，实际 $(wc -c <"$version_file" | tr -d ' ') 字节"
-    rc=4
-  elif [ "$CHECK_ONLY" = "1" ]; then
-    log "VERSION 为 0 字节（与上游一致）✓"
+  # 「根 VERSION 0 字节」是仓库卫生不变量，只在 --check 里强制：构建流程本来就是
+  # 先 --write-version 再读 --version，取值模式里强行要求 0 字节会自相矛盾
+  # （2026-12-01 CI 第二次 dispatch 即因此失败）。
+  if [ "$CHECK_ONLY" = "1" ]; then
+    if [ -s "$version_file" ]; then
+      log "失败：根 VERSION 应为 0 字节，实际 $(wc -c <"$version_file" | tr -d ' ') 字节"
+      rc=4
+    else
+      log "VERSION 为 0 字节（与上游一致）✓"
+    fi
   fi
   if ! printf '%s' "$tag" | grep -Eq '^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$'; then
     log "失败：tag 不满足 OCI 字符集：$tag"
