@@ -8,7 +8,7 @@
 | 版本 tag | `planetarium/v0.1.0-rc.1` |
 | 运行版本串 | `v0.1.0-rc.1+up.04dfcbb` |
 | 上游基线 | `04dfcbb7128982d78b63a2ecb15f6d20c7305f44`（见 `PLANETARIUM_UPSTREAM_BASE`） |
-| 构建日期 | 2026-12-01T16:12:23Z |
+| 构建日期 | 2026-12-01T16:21:51Z |
 | 许可 | AGPL-3.0-only；`LICENSE` / `NOTICE` / `THIRD-PARTY-LICENSES.md` / `TRADEMARK.md`；修改记录见 `CHANGELOG.md`（AGPLv3 §5(a)） |
 
 上游项目：<https://github.com/QuantumNous/new-api>。上游 NOTICE 与 §7 附加条款逐字保留在 `NOTICE`。

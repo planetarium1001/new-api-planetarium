@@ -17,7 +17,7 @@
 #   - 构建前写临时 VERSION（Dockerfile 唯一读取源）；镜像内 /licenses/SOURCE 与 OCI label 同一组 build-arg
 #   - 所有 action 按 commit SHA 固定（pin 取自上游 docker-build.yml / electron-build.yml）
 #   - 权限只留 `contents: read`（不需要镜像仓库写权限、不需要签名令牌；不推 Docker Hub）
-name: planetarium-image
+name: Build
 
 on:
   workflow_dispatch:

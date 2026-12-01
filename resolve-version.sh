@@ -83,7 +83,7 @@ while [ "$#" -gt 0 ]; do
     --write-version)
       WRITE_VERSION=1
       case "${2:-}" in
-        '' | --*) WRITE_PATH="$ROOT/VERSION" ;;
+        '' | --*) WRITE_PATH="" ;;  # 用默认根：ROOT 解析完再定 WRITE_PATH（见文件末段）
         *) WRITE_PATH="$2"; shift ;;
       esac
       shift
