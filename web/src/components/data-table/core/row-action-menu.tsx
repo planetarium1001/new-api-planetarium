@@ -42,9 +42,12 @@ export function DataTableRowActionMenu(props: DataTableRowActionMenuProps) {
       <DropdownMenuTrigger
         render={
           props.trigger ?? (
+            // `icon-sm` on purpose: the row-action buttons this menu sits next
+            // to are all `icon-sm`, and a 32px trigger next to 28px peers
+            // visually broke the action column's baseline.
             <Button
               variant='ghost'
-              size='icon'
+              size='icon-sm'
               className='data-popup-open:bg-muted'
             >
               <MoreHorizontal aria-hidden='true' />

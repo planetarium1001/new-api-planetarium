@@ -48,7 +48,10 @@ import { api } from '@/lib/api'
 import { ROLE } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth-store'
 
-import { useSidebarConfig } from '../use-sidebar-config'
+import {
+  DEFAULT_SIDEBAR_MODULES,
+  useSidebarConfig,
+} from '../use-sidebar-config'
 import { useSidebarData } from '../use-sidebar-data'
 import { useSidebarView } from '../use-sidebar-view'
 
@@ -94,26 +97,152 @@ function sidebarFor(admin?: object, user?: object, canConfigure = true) {
   return result
 }
 
+describe('fork default sidebar modules', () => {
+  it('keeps the three workspace zones visible and hides the extras', () => {
+    // The default sidebar mirrors the reference zones, so build & use entries
+    // and audit logs ship enabled. 星枢 0.0.8 turned Security & Access on by
+    // default: the login email binding, step-up and 2FA all live there, and the
+    // profile page links to it (PRD ac-8). Drawing/task logs and subscriptions
+    // stay opt-in. The retired chat area (playground + chat presets) has no
+    // default section any more (星枢 0.0.3).
+    expect(DEFAULT_SIDEBAR_MODULES).not.toHaveProperty('chat')
+    expect(DEFAULT_SIDEBAR_MODULES.console).toMatchObject({
+      enabled: true,
+      detail: true,
+      token: true,
+      log: true,
+      audit: true,
+      midjourney: false,
+      task: false,
+    })
+    expect(DEFAULT_SIDEBAR_MODULES.personal.security).toBe(true)
+    expect(DEFAULT_SIDEBAR_MODULES.admin.subscription).toBe(false)
+  })
+})
+
+describe('fork default sidebar visibility', () => {
+  it('shows only the reduced user-side entries', () => {
+    const { result } = sidebarFor(undefined)
+
+    const groupIds = result.current.map((group) => group.id)
+    const titlesByGroup = Object.fromEntries(
+      result.current.map((group) => [group.id, group.items.map((i) => i.title)])
+    )
+
+    // The workspace zones keep the reference-site order: build & use →
+    // finance → account & security, with the administration zone last
+    // (role-filtered by `useSidebarView`, not by the config layer in test).
+    expect(groupIds).toEqual(['build', 'finance', 'account', 'admin'])
+    expect(result.current.find((group) => group.id === 'build')?.title).toBe(
+      'Build & Use'
+    )
+    expect(titlesByGroup.build).toEqual([
+      'Workbench',
+      'Dashboard',
+      'Model Square',
+      'API Keys',
+      'Usage Logs',
+      'Audit Logs',
+    ])
+    expect(titlesByGroup.finance).toEqual(['Wallet', 'Redemption Codes'])
+    // Security & Access ships enabled since 星枢 0.0.8, between profile and the
+    // super-admin system info entry.
+    expect(titlesByGroup.account).toEqual([
+      'Profile',
+      'Security & Access',
+      'System Info',
+    ])
+  })
+
+  it('ignores a stored chat section from an older install', () => {
+    // The retired chat area can still sit in `SidebarModulesAdmin`; it no
+    // longer maps to any URL, so it must not create or hide a group.
+    const { result } = sidebarFor({
+      chat: { enabled: true, playground: true, chat: true },
+    })
+
+    expect(result.current.map((group) => group.id)).toEqual([
+      'build',
+      'finance',
+      'account',
+      'admin',
+    ])
+    expect(result.current.flatMap((group) => group.items)).not.toContainEqual(
+      expect.objectContaining({ title: 'Playground' })
+    )
+  })
+
+  it('shows only the reduced admin-side entries', () => {
+    const { result } = sidebarFor(undefined)
+    const adminTitles =
+      result.current
+        .find((group) => group.id === 'admin')
+        ?.items.map((item) => item.title) ?? []
+
+    expect(adminTitles).toEqual(
+      expect.arrayContaining(['Channels', 'Models', 'Users', 'System Settings'])
+    )
+    // Finance entries moved into the finance zone; the admin zone is operator
+    // pages only.
+    expect(adminTitles).not.toContain('Subscriptions')
+    expect(adminTitles).not.toContain('Redemption Codes')
+  })
+
+  it('never hides entries that have no sidebar_modules key', () => {
+    const { result } = sidebarFor(undefined)
+    const titles = result.current
+      .flatMap((group) => group.items)
+      .map((item) => item.title)
+
+    // System Info / Plugins / Request processing carry no config key, so the
+    // reduced defaults must not hide them from super administrators.
+    expect(titles).toEqual(
+      expect.arrayContaining(['System Info', 'Plugins', 'Request processing'])
+    )
+  })
+})
+
 describe('security sidebar visibility', () => {
-  it('old configurations show Security & Access immediately after Profile and keep API Keys', () => {
+  it('shows Security & Access by default and keeps the other account entries', () => {
     const { result } = sidebarFor(
       { personal: { enabled: true, personal: true, topup: true } },
       { personal: { enabled: true, personal: true } }
     )
+    // 星枢 0.0.8: `personal.security` defaults to true, so the account zone
+    // carries the security entry without any operator opt-in.
     expect(
       result.current
-        .find((group) => group.id === 'personal')
+        .find((group) => group.id === 'account')
         ?.items.map((item) => item.title)
-    ).toEqual(['Wallet', 'Profile', 'Security & Access'])
+    ).toEqual(['Profile', 'Security & Access', 'System Info'])
     expect(
       result.current
         .flatMap((group) => group.items)
         .some((item) => item.title === 'API Keys')
     ).toBe(true)
   })
+
+  it('stays visible when the config layer enables it explicitly', () => {
+    const { result } = sidebarFor({
+      personal: { enabled: true, security: true },
+    })
+
+    expect(
+      result.current
+        .flatMap((group) => group.items)
+        .some((item) => item.title === 'Security & Access')
+    ).toBe(true)
+  })
+
   it.each([
-    [{ personal: { enabled: true, security: false } }, undefined],
-    [{ personal: { enabled: false } }, { personal: { security: true } }],
+    [
+      { personal: { enabled: true, security: true } },
+      { personal: { security: false } },
+    ],
+    [
+      { personal: { enabled: false, security: true } },
+      { personal: { security: true } },
+    ],
     [undefined, { personal: { enabled: true, security: false } }],
     [undefined, { personal: { enabled: false } }],
   ])(
@@ -129,7 +258,7 @@ describe('security sidebar visibility', () => {
   )
   it('users without sidebar configuration permission retain the admin view', () => {
     const { result } = sidebarFor(
-      undefined,
+      { personal: { enabled: true, security: true } },
       { personal: { security: false } },
       false
     )
@@ -142,10 +271,11 @@ describe('security sidebar visibility', () => {
 })
 
 describe('audit log sidebar entry', () => {
-  it('admin settings default Audit Logs to visible and preserve its independent toggle when saved', () => {
+  it('admin settings round-trip their own audit toggle independently', () => {
     const config = parseSidebarModulesAdmin(
       '{"console":{"enabled":true,"log":true}}'
     )
+    // A saved config that omits the key fills the zone default (audit visible).
     expect(config.console.audit).toBe(true)
     config.console.audit = false
     const saved = parseSidebarModulesAdmin(serializeSidebarModulesAdmin(config))
@@ -157,13 +287,21 @@ describe('audit log sidebar entry', () => {
     expect(titles).toContain('Usage Logs')
   })
 
-  it('legacy configurations show a separate Audit Logs link immediately after Usage Logs', () => {
-    const { result } = sidebarFor(
-      { console: { enabled: true, log: true } },
-      { console: { enabled: true, log: true } }
-    )
+  it('shows Audit Logs next to Usage Logs by default', () => {
+    const { result } = sidebarFor(undefined)
+    const titles = result.current
+      .flatMap((group) => group.items)
+      .map((item) => item.title)
+    expect(titles).toContain('Audit Logs')
+    expect(titles).toContain('Usage Logs')
+  })
+
+  it('places an admin-enabled Audit Logs link immediately after Usage Logs', () => {
+    const { result } = sidebarFor({
+      console: { enabled: true, log: true, audit: true },
+    })
     const items =
-      result.current.find((group) => group.id === 'general')?.items ?? []
+      result.current.find((group) => group.id === 'build')?.items ?? []
     const usageIndex = items.findIndex((item) => item.title === 'Usage Logs')
     expect(items[usageIndex + 1]).toMatchObject({
       title: 'Audit Logs',
@@ -176,10 +314,16 @@ describe('audit log sidebar entry', () => {
   })
 
   it.each([
-    [{ console: { enabled: true, audit: false } }, undefined],
-    [{ console: { enabled: false } }, { console: { audit: true } }],
+    [
+      { console: { enabled: true, audit: true } },
+      { console: { audit: false } },
+    ],
+    [
+      { console: { enabled: false, audit: true } },
+      { console: { audit: true } },
+    ],
     [undefined, { console: { enabled: true, audit: false } }],
-    [undefined, { console: { enabled: false } }],
+    [undefined, { console: { enabled: false, audit: true } }],
   ])(
     'admin and personal visibility rules can hide Audit Logs (%j, %j)',
     (admin, user) => {
@@ -193,7 +337,9 @@ describe('audit log sidebar entry', () => {
   )
 
   it('hiding Usage Logs does not hide the independently configured Audit Logs entry', () => {
-    const { result } = sidebarFor({ console: { enabled: true, log: false } })
+    const { result } = sidebarFor({
+      console: { enabled: true, log: false, audit: true },
+    })
     const titles = result.current
       .flatMap((group) => group.items)
       .map((item) => item.title)

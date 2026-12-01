@@ -108,7 +108,7 @@ export function LogCostDisplay(props: LogCostDisplayProps) {
           variant='neutral'
           size='lg'
           copyable={false}
-          className='border-border/80 bg-muted/60 text-foreground rounded-md border font-semibold tabular-nums'
+          className='border-hairline bg-surface-2 text-foreground rounded-md border font-semibold tabular-nums'
         >
           {source ? (
             <Tooltip>

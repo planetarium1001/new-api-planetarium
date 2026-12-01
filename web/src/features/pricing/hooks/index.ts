@@ -18,3 +18,12 @@ For commercial licensing, please contact support@quantumnous.com
 */
 export { useFilters } from './use-filters'
 export { usePricingData } from './use-pricing-data'
+export {
+  SQUARE_PERF_HOURS,
+  SQUARE_USAGE_DAYS,
+  buildSquarePerfMap,
+  squareQueryKeys,
+  useSquarePerf,
+  useSquareUsage,
+  type SquarePerfMap,
+} from './use-square-data'

@@ -19,6 +19,18 @@ For commercial licensing, please contact support@quantumnous.com
 import type { Row, Table as TanstackTable } from '@tanstack/react-table'
 import type * as React from 'react'
 
+/**
+ * Numeric columns (token counts, quotas, costs, durations) declare
+ * `meta: { className: 'text-right' }`. `Table` already applies `tabular-nums`,
+ * so equal-width digits plus right alignment is the whole contract
+ * (reference spec §3.4). The marker lives in `meta.className` because that is
+ * the column-meta field the table already reserves for styling hints; no new
+ * meta field (and no module augmentation) is needed to align a column.
+ */
+export function isRightAlignedColumn(meta?: { className?: string }): boolean {
+  return meta?.className?.split(/\s+/).includes('text-right') ?? false
+}
+
 export type DataTableColumnClassName = (
   columnId: string,
   kind: 'header' | 'cell'

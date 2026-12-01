@@ -30,6 +30,7 @@ import {
 import {
   STATUS_QUERY_KEY,
   ensureStatus,
+  mapStatusDataToConfig,
   statusQueryOptions,
 } from '@/lib/status-query'
 import { useSystemConfigStore } from '@/stores/system-config-store'
@@ -87,6 +88,21 @@ afterEach(() => {
   apiClient.get = originalGet
   window.localStorage.clear()
   useSystemConfigStore.setState(useSystemConfigStore.getInitialState(), true)
+})
+
+describe('status branding config mapping', () => {
+  test('falls back to the bundled upstream icon when the admin logo is unset', () => {
+    // `/logo.png` ships with the upstream tree; fork artwork stays out of the
+    // repo, so an empty admin URL must never point at a private file.
+    expect(mapStatusDataToConfig({}).logo).toBe('/logo.png')
+    expect(mapStatusDataToConfig({ logo: '' }).logo).toBe('/logo.png')
+  })
+
+  test('keeps the admin-configured logo URL', () => {
+    const logo = 'https://example.test/favicon.ico'
+
+    expect(mapStatusDataToConfig({ logo }).logo).toBe(logo)
+  })
 })
 
 describe('shared status query deduplication', () => {

@@ -153,7 +153,7 @@ export function useDrawingLogsColumns(
               copyText={mjId}
               variant='neutral'
               size='sm'
-              className='border-border/60 bg-muted/30 !text-foreground max-w-full truncate rounded-md border px-1.5 py-0.5 font-mono'
+              className='border-hairline bg-surface-2 !text-foreground max-w-full truncate rounded-md border px-1.5 py-0.5 font-mono'
             />
           </div>
         )

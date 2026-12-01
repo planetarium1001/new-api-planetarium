@@ -49,7 +49,10 @@ const emptyMediaVariants = cva(
     variants: {
       variant: {
         default: 'bg-transparent',
-        icon: "flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground [&_svg:not([class*='size-'])]:size-4",
+        // Icon plate (reference spec §3.6): a 40px rounded-[10px] plate on the
+        // opaque L2 surface. Neutral by default; region-level empties may tint
+        // it with a role colour via `className` while keeping the same plate.
+        icon: "flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-surface-2 text-muted-foreground [&_svg:not([class*='size-'])]:size-5",
       },
     },
     defaultVariants: {

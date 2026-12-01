@@ -43,6 +43,7 @@ import { useTranslation } from 'react-i18next'
 
 import { MultiSelect } from '@/components/multi-select'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
 import {
   Empty,
   EmptyDescription,
@@ -89,7 +90,7 @@ import { ROLE } from '@/lib/roles'
 import { requireServerSuccess } from '@/lib/server-error-message'
 import { useThemeColor } from '@/lib/theme-color'
 import { computeTimeRange } from '@/lib/time'
-import { useChartTheme } from '@/lib/use-chart-theme'
+import { useChartPalette, useChartTheme } from '@/lib/use-chart-theme'
 import { cn } from '@/lib/utils'
 import { VCHART_OPTION } from '@/lib/vchart'
 import { useAuthStore } from '@/stores/auth-store'
@@ -257,6 +258,10 @@ function formatFlowMetricNumber(value: number): string {
 export function FlowCharts(props: FlowChartsProps) {
   const { t } = useTranslation()
   const { resolvedTheme, themeReady } = useChartTheme()
+  // Node/link colours of the graph come from the active flavor palette; the
+  // Sankey has no series legend of its own (VChart's is off), so the palette is
+  // the only colour source it needs to be themed.
+  const palette = useChartPalette()
   const textColor = useThemeColor('--foreground')
   const chartInstanceRef = useRef<IVChart | null>(null)
   const user = useAuthStore((state) => state.auth.user)
@@ -351,6 +356,7 @@ export function FlowCharts(props: FlowChartsProps) {
     () =>
       buildDashboardFlowData(isLoading ? [] : (flowRows ?? []), metric, {
         role: flowRole,
+        colorPalette: palette,
         selectedUsers,
         selectedNodes,
         activeNode: activeFlowNode,
@@ -368,6 +374,7 @@ export function FlowCharts(props: FlowChartsProps) {
       isLoading,
       metric,
       overflowMode,
+      palette,
       activeFlowNode,
       activeFlowLink,
       selectedNodes,
@@ -536,6 +543,11 @@ export function FlowCharts(props: FlowChartsProps) {
           <EmptyTitle>{t('No flow data available')}</EmptyTitle>
           <EmptyDescription>{t('No data available')}</EmptyDescription>
         </EmptyHeader>
+        {selectedNodes.length > 0 && (
+          <Button variant='outline' size='sm' onClick={clearFlowNodeFilters}>
+            {t('Clear node filters')}
+          </Button>
+        )}
       </Empty>
     )
   }
@@ -543,7 +555,7 @@ export function FlowCharts(props: FlowChartsProps) {
   return (
     <div className='flex flex-col gap-3'>
       <div className='flex flex-col gap-2 xl:flex-row xl:items-end xl:justify-between'>
-        <div className='flex min-w-0 flex-wrap items-end gap-2'>
+        <div className='flex min-w-0 flex-wrap items-end gap-x-6 gap-y-3'>
           <div className='flex min-w-0 flex-col gap-1.5'>
             <div className='flex items-center gap-1.5'>
               <span className='text-muted-foreground text-xs font-medium'>
@@ -555,7 +567,7 @@ export function FlowCharts(props: FlowChartsProps) {
                     render={
                       <button
                         type='button'
-                        className='text-muted-foreground/60 hover:text-foreground flex size-5 shrink-0 items-center justify-center rounded-md'
+                        className='text-muted-foreground hover:text-foreground flex size-5 shrink-0 items-center justify-center rounded-md'
                         aria-label={t('Flow width metric')}
                       />
                     }
@@ -674,8 +686,12 @@ export function FlowCharts(props: FlowChartsProps) {
         </div>
       </div>
 
-      <div className='overflow-hidden rounded-lg border'>
-        <div className='flex w-full flex-col gap-2 border-b px-3 py-2 sm:px-5 sm:py-3 lg:flex-row lg:items-center lg:justify-between'>
+      {/* 图表卡统一表面：面已由卡片 token 提供，本处只收敛圆角与头部分隔线。 */}
+      <div
+        data-slot='chart-card'
+        className='bg-surface-1 border-hairline rounded-card overflow-hidden border'
+      >
+        <div className='border-hairline flex w-full flex-col gap-2 border-b px-3 py-2 sm:px-5 sm:py-3 lg:flex-row lg:items-center lg:justify-between'>
           <div className='flex min-w-0 items-center gap-2'>
             <IconBadge tone='info' size='sm'>
               <GitBranch />
@@ -689,7 +705,7 @@ export function FlowCharts(props: FlowChartsProps) {
                   render={
                     <button
                       type='button'
-                      className='text-muted-foreground/60 hover:text-foreground flex size-6 shrink-0 items-center justify-center rounded-md'
+                      className='text-muted-foreground hover:text-foreground flex size-6 shrink-0 items-center justify-center rounded-md'
                       aria-label={t('Show or hide flow columns')}
                     />
                   }
@@ -706,7 +722,7 @@ export function FlowCharts(props: FlowChartsProps) {
                 return (
                   <Fragment key={stage}>
                     {index > 0 && (
-                      <ChevronRight className='text-muted-foreground/40 size-3.5 shrink-0' />
+                      <ChevronRight className='text-muted-foreground size-3.5 shrink-0' />
                     )}
                     <Tooltip>
                       <TooltipTrigger

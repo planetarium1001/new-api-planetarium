@@ -26,8 +26,10 @@ import { useTheme } from '@/context/theme-provider'
 import { isLikelyHtml } from '@/lib/content-format'
 import { useAuthStore } from '@/stores/auth-store'
 
-import { CTA, Features, Hero, HowItWorks, Stats } from './components'
+import { Hero } from './components'
 import { useHomePageContent } from './hooks'
+
+import './landing.css'
 
 export function Home() {
   const { i18n, t } = useTranslation()
@@ -58,9 +60,13 @@ export function Home() {
     }
   }, [isUrl, syncIframePreferences])
 
+  // Only the default hero branch hands the layout-owned canvas pair to the page
+  // (the hero drives that loop). Every other branch has no hero, so the layout
+  // must run its own backdrop engine — otherwise both canvases stay permanently
+  // blank (code audit P1-1).
   if (!isLoaded) {
     return (
-      <PublicLayout showMainContainer={false}>
+      <PublicLayout ambientVariant='app' showMainContainer={false}>
         <main className='flex min-h-screen items-center justify-center'>
           <div className='text-muted-foreground'>{t('Loading...')}</div>
         </main>
@@ -71,7 +77,7 @@ export function Home() {
   if (content) {
     if (isUrl) {
       return (
-        <PublicLayout showMainContainer={false}>
+        <PublicLayout ambientVariant='app' showMainContainer={false}>
           {/*
             allow-top-navigation-by-user-activation: the custom home page URL is
             admin-configured (trusted); this lets its target="_top" nav/menu links
@@ -96,7 +102,7 @@ export function Home() {
 
     if (contentIsHtml) {
       return (
-        <PublicLayout showMainContainer={false}>
+        <PublicLayout ambientVariant='app' showMainContainer={false}>
           <RichContent
             mode='html'
             htmlVariant='isolated'
@@ -108,7 +114,7 @@ export function Home() {
     }
 
     return (
-      <PublicLayout>
+      <PublicLayout ambientVariant='app'>
         <div className='mx-auto max-w-6xl px-4 py-8'>
           <RichContent
             mode='markdown'
@@ -121,13 +127,19 @@ export function Home() {
   }
 
   return (
-    <PublicLayout showMainContainer={false}>
-      <Hero isAuthenticated={isAuthenticated} />
-      <Stats />
-      <Features />
-      <HowItWorks />
-      <CTA isAuthenticated={isAuthenticated} />
-      <Footer />
+    // The hero drives the shared canvas pair through `AmbientCanvasProvider`,
+    // so the landing rendition (layout owns the canvases, no second engine) is
+    // only correct on this branch. `deepSpace` mounts the interactive scene as a
+    // sibling of that sky: the landing page is the one public page whose subject
+    // is the deep field (PRD ac-10), so the static logo aura steps aside here.
+    <PublicLayout ambientVariant='landing' showMainContainer={false} deepSpace>
+      {/* Single screen: hero + the shared one-row footer, sized to the viewport
+          so desktop never scrolls. Narrow viewports are allowed to scroll rather
+          than clip the call to action. */}
+      <div className='relative flex min-h-[100dvh] flex-col'>
+        <Hero isAuthenticated={isAuthenticated} />
+        <Footer />
+      </div>
     </PublicLayout>
   )
 }

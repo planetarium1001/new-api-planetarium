@@ -25,7 +25,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion'
-import { IconBadge } from '@/components/ui/icon-badge'
 import { Markdown } from '@/components/ui/markdown'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { useFAQ } from '@/features/dashboard/hooks/use-status-data'
@@ -39,20 +38,15 @@ export function FAQPanel() {
 
   return (
     <PanelWrapper
-      title={
-        <span className='flex items-center gap-2'>
-          <IconBadge tone='chart-4' size='sm'>
-            <HelpCircle />
-          </IconBadge>
-          {t('FAQ')}
-        </span>
-      }
+      title={t('FAQ')}
+      icon={HelpCircle}
+      iconTone='primary'
       description={t('Answers for common access and billing questions')}
       loading={loading}
       empty={!list.length}
       emptyMessage={t('No FAQ entries available')}
       height='h-80'
-      contentClassName='p-0'
+      contentClassName='p-0 sm:p-0'
     >
       <ScrollArea className='h-80'>
         <Accordion className='w-full px-4 sm:px-5'>
@@ -63,7 +57,7 @@ export function FAQPanel() {
               <AccordionItem
                 key={key}
                 value={value}
-                className='border-border/60'
+                className='border-hairline'
               >
                 <AccordionTrigger className='text-start hover:no-underline'>
                   <Markdown className='text-sm leading-relaxed font-semibold'>
@@ -71,7 +65,7 @@ export function FAQPanel() {
                   </Markdown>
                 </AccordionTrigger>
                 <AccordionContent>
-                  <Markdown className='text-muted-foreground/60 text-sm'>
+                  <Markdown className='text-muted-foreground text-sm'>
                     {item.answer}
                   </Markdown>
                 </AccordionContent>

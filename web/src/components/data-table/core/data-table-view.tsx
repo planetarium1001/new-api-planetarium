@@ -47,6 +47,16 @@ export type {
 export { DataTableRow } from './data-table-row'
 export { DataTableRowActionMenu } from './row-action-menu'
 
+/**
+ * Horizontal overflow affordance shared by both table layouts.
+ *
+ * Narrow viewports keep every column at its declared width instead of squeezing
+ * cells: the table scrolls sideways and the thin, always-visible scrollbar makes
+ * that discoverable (macOS otherwise hides overlay scrollbars until a gesture).
+ */
+const TABLE_SCROLL_AFFORDANCE_CLASS =
+  'overscroll-x-contain [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-hairline-strong [&::-webkit-scrollbar-track]:bg-transparent'
+
 export function DataTableView<TData>(props: DataTableViewProps<TData>) {
   const rows = props.rows ?? props.table.getRowModel().rows
   const colSpan = React.useMemo(
@@ -62,7 +72,14 @@ export function DataTableView<TData>(props: DataTableViewProps<TData>) {
   return (
     <div
       className={cn(
-        'overflow-hidden rounded-lg border',
+        // Every table paints `--table-row`, the *opaque* table face — never the
+        // live `--card-face`, which the card-opacity preference can turn
+        // translucent. Rows inherit this face, the sticky header uses an inner
+        // plate higher up the stack, and a pinned cell paints the very same
+        // token, so the body and its pinned columns can never disagree at a 1–2px
+        // seam and the starfield can never show through a row of data. A row
+        // hover is an opaque step up the stack, not a transparent→opaque jump.
+        'bg-(--table-row) min-w-0 overflow-hidden rounded-card border border-hairline',
         props.containerClassName
       )}
       {...props.containerProps}
@@ -100,8 +117,18 @@ function UnifiedTableView<TData>({
   const tableSizing = getTableSizing(props)
 
   return (
-    <div className={props.tableContainerClassName}>
-      <Table className={props.tableClassName} style={tableSizing.style}>
+    <div
+      className={cn(
+        'w-full min-w-0 overflow-x-auto overflow-y-hidden',
+        TABLE_SCROLL_AFFORDANCE_CLASS,
+        props.tableContainerClassName
+      )}
+    >
+      <Table
+        withContainer={false}
+        className={props.tableClassName}
+        style={tableSizing.style}
+      >
         {tableSizing.colgroup}
         <DataTableHeader
           table={props.table}
@@ -132,13 +159,14 @@ function SplitHeaderTableView<TData>({
   return (
     <div
       className={cn(
-        'flex h-full min-h-0 flex-col',
+        'flex h-full min-h-0 min-w-0 flex-col',
         props.tableContainerClassName
       )}
     >
       <div
         className={cn(
-          'min-h-0 flex-1 overflow-auto',
+          'min-h-0 min-w-0 flex-1 overflow-auto',
+          TABLE_SCROLL_AFFORDANCE_CLASS,
           '**:data-[slot=table-header]:[--table-header-bg:var(--table-header)]',
           '**:data-[slot=table-header]:bg-(--table-header-bg)',
           props.splitHeaderScrollClassName,

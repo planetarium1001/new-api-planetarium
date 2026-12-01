@@ -61,18 +61,22 @@ export function PerformanceHealthPanel() {
   const hasData = models.length > 0
 
   return (
-    <section className='bg-card h-full overflow-hidden rounded-2xl border shadow-xs'>
-      <div className='flex items-center gap-2 border-b px-4 py-3 sm:px-5'>
-        <IconBadge tone='success' size='sm'>
-          <HeartPulse />
-        </IconBadge>
-        <h3 className='text-sm font-semibold'>{t('Performance health')}</h3>
-        <span className='text-muted-foreground ml-auto text-xs'>
-          {t('Performance metrics for the last 24 hours')}
-        </span>
+    <section className='bg-surface-1 border-hairline rounded-card h-full overflow-hidden border'>
+      <div className='border-hairline flex items-start justify-between gap-2 border-b px-[var(--card-pad-x,1rem)] py-[var(--panel-head-pad-y,0.75rem)] sm:px-[var(--card-pad-x-lg,1.25rem)]'>
+        <div className='flex min-w-0 items-center gap-2.5'>
+          <IconBadge tone='success' size='md'>
+            <HeartPulse />
+          </IconBadge>
+          <div className='flex min-w-0 flex-col gap-0.5'>
+            <h3 className='text-sm font-semibold'>{t('Performance health')}</h3>
+            <p className='text-muted-foreground text-xs'>
+              {t('Performance metrics for the last 24 hours')}
+            </p>
+          </div>
+        </div>
       </div>
 
-      <div className='space-y-3 p-4 sm:p-5'>
+      <div className='space-y-3 p-[var(--panel-head-pad,1rem)] sm:p-[var(--card-pad-x-lg,1.25rem)]'>
         <div className='grid grid-cols-3 gap-2'>
           <MetricCell
             icon={HeartPulse}
@@ -159,7 +163,7 @@ function MetricCell(props: {
 }) {
   const Icon = props.icon
   return (
-    <div className='bg-muted/40 rounded-xl px-3 py-2.5'>
+    <div className='bg-surface-2 rounded-xl px-3 py-2.5'>
       <div className='text-muted-foreground flex items-center gap-1.5 text-[11px] font-medium'>
         <IconBadge tone={props.tone} size='xs'>
           <Icon />

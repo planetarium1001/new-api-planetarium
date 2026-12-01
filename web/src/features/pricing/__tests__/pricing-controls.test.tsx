@@ -20,7 +20,10 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
-import { PricingSidebar } from '../components/pricing-sidebar'
+import {
+  PricingSidebar,
+  type PricingSidebarProps,
+} from '../components/pricing-sidebar'
 import {
   PricingToolbar,
   type PricingToolbarProps,
@@ -28,23 +31,13 @@ import {
 import { filterByQuotaType } from '../lib/filters'
 import type { PricingModel } from '../types'
 
-function toolbarProps(): PricingToolbarProps {
+function sidebarProps(): PricingSidebarProps {
   return {
-    filteredCount: 2,
-    totalCount: 2,
-    sortBy: 'name',
-    tokenUnit: 'M',
-    showRechargePrice: false,
-    viewMode: 'card',
     quotaTypeFilter: 'all',
     endpointTypeFilter: 'all',
     vendorFilter: 'all',
     groupFilter: 'all',
     tagFilter: 'all',
-    onSortChange: vi.fn(),
-    onTokenUnitChange: vi.fn(),
-    onRechargePriceChange: vi.fn(),
-    onViewModeChange: vi.fn(),
     onQuotaTypeChange: vi.fn(),
     onEndpointTypeChange: vi.fn(),
     onVendorChange: vi.fn(),
@@ -56,8 +49,22 @@ function toolbarProps(): PricingToolbarProps {
     tags: [],
     models: [],
     hasActiveFilters: false,
-    activeFilterCount: 0,
     onClearFilters: vi.fn(),
+  }
+}
+
+function toolbarProps(): PricingToolbarProps {
+  return {
+    filteredCount: 2,
+    totalCount: 2,
+    sortBy: 'name',
+    tokenUnit: 'M',
+    showRechargePrice: false,
+    viewMode: 'card',
+    onSortChange: vi.fn(),
+    onTokenUnitChange: vi.fn(),
+    onRechargePriceChange: vi.fn(),
+    onViewModeChange: vi.fn(),
   }
 }
 
@@ -202,7 +209,7 @@ describe('pricing controls', () => {
         ...pricing,
       }
       const models = [model]
-      render(<PricingSidebar {...toolbarProps()} models={models} />)
+      render(<PricingSidebar {...sidebarProps()} models={models} />)
 
       for (const [quotaType, label] of [
         ['token', 'Token-based'],
@@ -227,7 +234,7 @@ describe('pricing controls', () => {
   )
 
   it('counts each model once per filter and updates counts when the catalog changes', () => {
-    const props = toolbarProps()
+    const props = sidebarProps()
     const base: PricingModel = {
       id: 1,
       model_name: 'text-model',
@@ -259,7 +266,7 @@ describe('pricing controls', () => {
         billing_usage_schema: { seconds: { type: 'number', unit: 'second' } },
       },
     ]
-    const sidebarProps = {
+    const countsProps = {
       ...props,
       vendors: [
         { id: 1, name: 'Vendor A' },
@@ -268,7 +275,7 @@ describe('pricing controls', () => {
       tags: ['Chat', 'Image', 'Video'],
     }
     const { rerender } = render(
-      <PricingSidebar {...sidebarProps} models={models} />
+      <PricingSidebar {...countsProps} models={models} />
     )
 
     expect(
@@ -288,7 +295,7 @@ describe('pricing controls', () => {
       screen.getByRole('button', { name: /^Task billing\s*1$/ })
     ).toBeVisible()
 
-    rerender(<PricingSidebar {...sidebarProps} models={[models[1]]} />)
+    rerender(<PricingSidebar {...countsProps} models={[models[1]]} />)
     expect(
       screen.getByRole('button', { name: /^All Vendors\s*1$/ })
     ).toBeVisible()
@@ -351,6 +358,39 @@ describe('pricing controls', () => {
     )
   })
 
+  it('draws the view mode toggle as the shared capsule, not a filled primary button', () => {
+    render(<PricingToolbar {...toolbarProps()} viewMode='table' />)
+
+    const tableButton = screen.getByRole('button', { name: 'Table view' })
+    // 轨道尺寸/内衬沿用共享轨道；工具栏把轨道底色换成本地 surface-2 覆盖，
+    // 所以这里只锁尺寸不变量，底色归 pricing-toolbar 自己。
+    expect(tableButton.parentElement).toHaveClass(
+      'h-8',
+      'rounded-lg',
+      'p-[3px]',
+      'border-hairline'
+    )
+    // 选中态只有胶囊底这一套指示，实心 primary 与下划线都不再出现（ac-10）。
+    expect(tableButton).toHaveAttribute('aria-pressed', 'true')
+    expect(tableButton.className).toContain('bg-surface-1')
+    expect(tableButton.className).not.toContain('bg-primary')
+    expect(tableButton.querySelector('[class*="bg-primary"]')).toBeNull()
+    expect(tableButton.querySelector('[class*="h-[1.5px]"]')).toBeNull()
+  })
+
+  it('marks the active token unit with the capsule and keeps the group semantics', () => {
+    render(<PricingToolbar {...toolbarProps()} tokenUnit='K' />)
+
+    const selected = screen.getByRole('button', { name: '/1K' })
+    expect(selected).toHaveAttribute('aria-pressed', 'true')
+    expect(selected).toHaveAttribute('data-segmented-active', 'true')
+    expect(selected.className).toContain('bg-surface-1')
+    // 分段控件不是 tablist：外层仍是普通 group + aria-pressed。
+    expect(selected.parentElement).toHaveAttribute('role', 'group')
+    expect(selected.querySelector('[class*="bg-primary"]')).toBeNull()
+    expect(selected.querySelector('[class*="h-[1.5px]"]')).toBeNull()
+  })
+
   it('selects price sorting from the shared dropdown', async () => {
     const props = toolbarProps()
     const user = userEvent.setup()
@@ -382,32 +422,5 @@ describe('pricing controls', () => {
       within(orderGroup).getByRole('menuitem', { name: 'Most requests' })
     )
     expect(props.onSortChange).toHaveBeenCalledWith('requests')
-  })
-
-  it('opens mobile filters from the left, selects a group, and restores focus on close', async () => {
-    const props = toolbarProps()
-    const user = userEvent.setup()
-    const { rerender } = render(<PricingToolbar {...props} />)
-    await user.click(screen.getByRole('button', { name: 'Filter' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Filter' })
-    expect(dialog).toHaveAttribute('data-side', 'left')
-    expect(within(dialog).getByRole('button', { name: 'Reset' })).toBeDisabled()
-    await user.click(within(dialog).getByRole('button', { name: /premium/ }))
-    expect(props.onGroupChange).toHaveBeenCalledWith('premium')
-    rerender(
-      <PricingToolbar
-        {...props}
-        groupFilter='premium'
-        hasActiveFilters
-        activeFilterCount={1}
-      />
-    )
-    expect(
-      within(dialog).getByRole('button', { name: /premium/ })
-    ).toHaveAttribute('aria-pressed', 'true')
-    await user.click(within(dialog).getByRole('button', { name: 'Reset' }))
-    expect(props.onClearFilters).toHaveBeenCalledOnce()
-    await user.keyboard('{Escape}')
-    expect(await screen.findByRole('button', { name: /Filter/ })).toHaveFocus()
   })
 })

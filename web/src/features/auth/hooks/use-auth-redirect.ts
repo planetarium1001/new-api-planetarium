@@ -105,18 +105,35 @@ export function useAuthRedirect() {
   )
 
   /**
-   * Redirect to login page
+   * Redirect to login page.
+   *
+   * `redirectTo` is forwarded as the sign-in `redirect` search param so the
+   * visitor continues where they came from once authenticated (星枢 0.0.8).
    */
-  const redirectToLogin = useCallback(() => {
-    void navigate({ to: '/sign-in', replace: true })
-  }, [navigate])
+  const redirectToLogin = useCallback(
+    (redirectTo?: string) => {
+      void navigate({
+        to: '/sign-in',
+        search: redirectTo ? { redirect: redirectTo } : undefined,
+        replace: true,
+      })
+    },
+    [navigate]
+  )
 
   /**
-   * Redirect to register page
+   * Redirect to register page, keeping the intended destination on the link.
    */
-  const redirectToRegister = useCallback(() => {
-    void navigate({ to: '/sign-up', replace: true })
-  }, [navigate])
+  const redirectToRegister = useCallback(
+    (redirectTo?: string) => {
+      void navigate({
+        to: '/sign-up',
+        search: redirectTo ? { redirect: redirectTo } : undefined,
+        replace: true,
+      })
+    },
+    [navigate]
+  )
 
   return {
     handleLoginSuccess,

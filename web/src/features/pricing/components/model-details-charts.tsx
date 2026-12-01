@@ -22,8 +22,8 @@ import { useTranslation } from 'react-i18next'
 
 import { useThemeCustomization } from '@/context/theme-customization-provider'
 import { getSuccessRateColor } from '@/features/performance-metrics/lib/format'
-import { useThemeRadiusPx } from '@/lib/theme-radius'
-import { useChartTheme } from '@/lib/use-chart-theme'
+import { chartBarCornerRadiusPx, useThemeRadiusPx } from '@/lib/theme-radius'
+import { useChartPalette, useChartTheme } from '@/lib/use-chart-theme'
 import { cn } from '@/lib/utils'
 import { VCHART_OPTION } from '@/lib/vchart'
 
@@ -50,16 +50,40 @@ function formatDayLabel(date: string): string {
   })
 }
 
-function getChartThemeTokens(resolvedTheme: string) {
+/**
+ * Route a muted flavour token through a 2d context so a chart can paint with it.
+ *
+ * Chart axes and grid lines are neither a series colour nor a page token the
+ * chart library can read: VChart needs a plain colour string, while the tokens
+ * are authored as `oklch()` / `color-mix()`. The context round trip resolves
+ * them the same way `getChartPalette` does, and `opacity` mixes in the muted
+ * weight the axes need without hardcoding a hue per light/dark mode.
+ */
+function toChartColor(cssVariable: string, opacity: number): string {
+  if (typeof document === 'undefined') {
+    return opacity >= 0.5 ? 'rgba(15, 23, 42, 0.58)' : 'rgba(15, 23, 42, 0.12)'
+  }
+  const probe = document.createElement('div')
+  probe.style.color = `var(${cssVariable})`
+  probe.style.display = 'none'
+  document.body.appendChild(probe)
+  const computedColor = getComputedStyle(probe).color
+  probe.remove()
+  if (!computedColor) return `rgba(15, 23, 42, ${opacity})`
+
+  const context = document.createElement('canvas').getContext('2d')
+  if (!context) return computedColor
+  context.fillStyle = computedColor
+  context.fillRect(0, 0, 1, 1)
+  const [red, green, blue] = context.getImageData(0, 0, 1, 1).data
+  return `rgba(${red}, ${green}, ${blue}, ${opacity})`
+}
+
+/** Axis label and grid tokens of the active flavour. */
+function getChartThemeTokens() {
   return {
-    textColor:
-      resolvedTheme === 'dark'
-        ? 'rgba(255, 255, 255, 0.68)'
-        : 'rgba(15, 23, 42, 0.58)',
-    gridColor:
-      resolvedTheme === 'dark'
-        ? 'rgba(255, 255, 255, 0.12)'
-        : 'rgba(15, 23, 42, 0.12)',
+    textColor: toChartColor('--muted-foreground', 0.78),
+    gridColor: toChartColor('--border', 0.6),
   }
 }
 
@@ -99,7 +123,8 @@ export function LatencyTrendChart(props: {
 }) {
   const { t } = useTranslation()
   const { resolvedTheme, themeReady } = useChartTheme()
-  const { textColor, gridColor } = getChartThemeTokens(resolvedTheme)
+  const palette = useChartPalette()
+  const { textColor, gridColor } = getChartThemeTokens()
 
   const spec = useMemo(() => {
     if (props.series.length === 0) return null
@@ -115,9 +140,10 @@ export function LatencyTrendChart(props: {
       yField: 'ttft',
       seriesField: 'group',
       smooth: true,
+      color: palette,
       point: {
         visible: true,
-        style: { size: 5, stroke: '#ffffff', lineWidth: 1.5 },
+        style: { size: 5, stroke: gridColor, lineWidth: 1.5 },
       },
       line: {
         style: { lineWidth: 2 },
@@ -155,13 +181,13 @@ export function LatencyTrendChart(props: {
         },
       ],
     }
-  }, [gridColor, props.series, t, textColor])
+  }, [gridColor, palette, props.series, t, textColor])
 
   if (props.series.length === 0) {
     return (
       <div
         className={cn(
-          'text-muted-foreground flex h-48 items-center justify-center rounded-lg border text-xs',
+          'text-muted-foreground bg-surface-2 border-hairline flex h-48 items-center justify-center rounded-xl border text-xs',
           props.className
         )}
       >
@@ -171,7 +197,11 @@ export function LatencyTrendChart(props: {
   }
 
   return (
-    <div className={cn('h-64 sm:h-72', props.className)}>
+    <div
+      role='img'
+      aria-label={t('Latency trend (last 24h)')}
+      className={cn('h-64 sm:h-72', props.className)}
+    >
       {themeReady && spec && (
         <VChart
           key={`latency-${resolvedTheme}`}
@@ -197,7 +227,8 @@ export function UptimeTrendChart(props: {
 }) {
   const { t } = useTranslation()
   const { resolvedTheme, themeReady } = useChartTheme()
-  const { textColor, gridColor } = getChartThemeTokens(resolvedTheme)
+  const palette = useChartPalette()
+  const { textColor, gridColor } = getChartThemeTokens()
 
   const spec = useMemo(() => {
     if (props.series.length === 0) return null
@@ -224,13 +255,13 @@ export function UptimeTrendChart(props: {
       yField: 'uptime',
       smooth: true,
       line: {
-        style: { stroke: '#10b981', lineWidth: 2 },
+        style: { stroke: palette[1] ?? palette[0], lineWidth: 2 },
       },
       point: {
         visible: true,
         style: {
           size: 5,
-          stroke: '#ffffff',
+          stroke: gridColor,
           lineWidth: 1.5,
           fill: (datum: { uptime: number }) =>
             getSuccessRateColor(datum.uptime),
@@ -283,13 +314,13 @@ export function UptimeTrendChart(props: {
         },
       ],
     }
-  }, [gridColor, props.series, t, textColor])
+  }, [gridColor, palette, props.series, t, textColor])
 
   if (props.series.length === 0) {
     return (
       <div
         className={cn(
-          'text-muted-foreground flex h-48 items-center justify-center rounded-lg border text-xs',
+          'text-muted-foreground bg-surface-2 border-hairline flex h-48 items-center justify-center rounded-xl border text-xs',
           props.className
         )}
       >
@@ -299,7 +330,11 @@ export function UptimeTrendChart(props: {
   }
 
   return (
-    <div className={cn('h-56 sm:h-64', props.className)}>
+    <div
+      role='img'
+      aria-label={t('Availability (last 24h)')}
+      className={cn('h-56 sm:h-64', props.className)}
+    >
       {themeReady && spec && (
         <VChart
           key={`uptime-trend-${resolvedTheme}`}
@@ -325,12 +360,18 @@ export function ThroughputBarChart(props: {
 }) {
   const { t } = useTranslation()
   const { resolvedTheme, themeReady } = useChartTheme()
-  const { textColor, gridColor } = getChartThemeTokens(resolvedTheme)
+  const palette = useChartPalette()
+  const { textColor, gridColor } = getChartThemeTokens()
   const { customization } = useThemeCustomization()
-  const barRadius = useThemeRadiusPx(
+  const resolvedBarRadius = useThemeRadiusPx(
     '--radius-sm',
     `${customization.preset}:${customization.radius}`
   )
+  // The token is unmeasured on the first frame (and in jsdom). Mapping it
+  // through the shared helper paints a rounded fallback immediately, instead of
+  // the square corners the old null-guarded style spread left for a frame — the
+  // same first-frame jump the dashboard charts fixed.
+  const barRadius = chartBarCornerRadiusPx(resolvedBarRadius)
 
   const filtered = useMemo(
     () => props.rows.filter((r) => r.throughput_tps > 0),
@@ -347,8 +388,8 @@ export function ThroughputBarChart(props: {
       yField: 'group',
       bar: {
         style: {
-          fill: '#6366f1',
-          ...(barRadius == null ? {} : { cornerRadius: barRadius }),
+          fill: palette[0],
+          cornerRadius: barRadius,
         },
       },
       label: {
@@ -385,14 +426,18 @@ export function ThroughputBarChart(props: {
         },
       },
     }
-  }, [barRadius, filtered, gridColor, t, textColor])
+  }, [barRadius, filtered, gridColor, palette, t, textColor])
 
   if (filtered.length === 0) {
     return null
   }
 
   return (
-    <div className={cn('h-48 sm:h-56', props.className)}>
+    <div
+      role='img'
+      aria-label={t('Throughput by group')}
+      className={cn('h-48 sm:h-56', props.className)}
+    >
       {themeReady && spec && (
         <VChart
           key={`tput-${resolvedTheme}`}

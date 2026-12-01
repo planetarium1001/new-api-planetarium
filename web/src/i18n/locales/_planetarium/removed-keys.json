@@ -1,0 +1,12 @@
+{
+  "keys": [
+    "Choose between left-to-right or right-to-left site direction",
+    "Direction",
+    "K",
+    "Left to Right",
+    "Right to Left",
+    "Select site direction",
+    "Type a command or search..."
+  ],
+  "reason": "Upstream keys the fork deliberately deletes so a removed feature cannot reappear after an upstream sync: the site-direction switch (removed in Planetarium 0.0.3, PRD ac-5), and the ⌘K command palette plus its search placeholder (removed in Planetarium 0.0.6, PRD ac-7 — the header no longer renders a search box)."
+}

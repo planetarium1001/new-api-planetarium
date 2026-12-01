@@ -21,7 +21,12 @@ For commercial licensing, please contact support@quantumnous.com
  */
 
 // System Configuration Defaults
-export const DEFAULT_SYSTEM_NAME = 'New API'
+// Planetarium · 星枢 brand fallbacks. The admin console's system config still
+// overrides both values at runtime (status API / system-config store).
+export const DEFAULT_SYSTEM_NAME = '星枢'
+// Upstream icon that ships in `web/public`, used when the admin logo URL is
+// empty. Fork-private artwork lives outside the repo: point the admin console's
+// Logo URL at an uploaded/hosted image instead.
 export const DEFAULT_LOGO = '/logo.png'
 
 // LocalStorage Keys

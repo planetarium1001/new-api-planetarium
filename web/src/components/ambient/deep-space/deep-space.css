@@ -1,0 +1,94 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+/* Deep-space scene (星枢 0.0.6, PRD ac-9/ac-10).
+ *
+ * The scene is a single canvas painted by `components/ambient/deep-space`; this
+ * sheet only owns the box it fills and the degradation rules. It deliberately
+ * declares **no** backdrop selector (`.pl-sky`, `.pl-sky-galaxy`, `.pl-sky-fog`,
+ * `.pl-paper`, `.pl-ink`, `.pl-dust`): those belong to `styles/ambient.css`
+ * exclusively and `shared-backdrop.test.ts` enforces it.
+ *
+ * The container stacks exactly like `.pl-sky` (fixed, z-0, pointer-events: none)
+ * and sits *after* it in DOM order, so the deep field paints above the ambient
+ * sky while the `relative z-10` content column stays above both. Nothing here
+ * composites with a blend mode: the scene already paints its own shadow, stars
+ * and gas, and a `screen` layer would make the event horizon disappear on dark
+ * flavors and a `multiply` one would erase the stars on paper flavors.
+ */
+
+.pl-deep-space {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Scoped rendition: fills the nearest positioned ancestor instead of the viewport
+ * (no shipped caller since 0.0.7 — the auth page mounts a page-level scene). The
+ * loop measures this element, so the canvas, the horizon anchor and the pointer
+ * mapping all follow the box instead of the window. */
+.pl-deep-space--scoped {
+  position: absolute;
+}
+
+.pl-deep-space__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* The first painted frame is a full star field: fade it in so a route change
+   * never pops a hard-edged rectangle over the sky. */
+  animation: pl-deep-space-in 1.1s var(--pl-ease, ease-out) both;
+}
+
+@keyframes pl-deep-space-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---------- Reduced motion: the resting frame is already static ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .pl-deep-space__canvas {
+    animation: none;
+  }
+}
+
+/* ---------- Contrast: keep the star field, drop its weight ----------
+ * The renderer already removes the nebula, the accretion disk and the horizon
+ * under `prefers-contrast: more` (design §3); dimming the canvas on top keeps the
+ * remaining specks from competing with text. */
+@media (prefers-contrast: more) {
+  .pl-deep-space {
+    opacity: 0.55;
+  }
+}
+
+/* Windows high contrast replaces every author colour with a system colour, so
+ * a canvas of theme inks would read as a stray rectangle: hide it entirely. */
+@media (forced-colors: active) {
+  .pl-deep-space {
+    display: none;
+  }
+}

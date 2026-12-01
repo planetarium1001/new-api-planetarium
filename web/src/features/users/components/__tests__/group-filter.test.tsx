@@ -152,3 +152,32 @@ it('restores the user group filter from the page URL on load', async () => {
   expect(get).not.toHaveBeenCalledWith('/api/user/', expect.anything())
   expect(getGroupFilterTrigger()).toHaveTextContent('premium')
 })
+
+// The list pages declare their action column with `meta.pinned: 'right'`, so
+// this covers the shared pinned-cell surface on a second page: the sticky cell
+// must paint the row's face instead of the page background (0.0.5 cut a dark
+// strip out of the card face here too), and it separates itself from the
+// scrolled content with a 1px `--hairline` line on the scroll-facing edge — not
+// the 0.0.6 `box-shadow`, whose blur stacked per row into a glow band. The line
+// is a border plus an `::after` box, because Chromium leaves a sticky cell's
+// own border behind in a collapsed table.
+it('pins the actions column on the row surface with a hairline edge', async () => {
+  await renderUsers()
+
+  const cell = screen.getByRole('button', { name: 'Open menu' }).closest('td')
+  const header = screen.getByRole('columnheader', { name: 'Actions' })
+
+  expect(cell).toHaveClass('sticky', 'right-0', 'z-10')
+  expect(cell?.className).toContain(
+    'bg-(--data-table-card-bg,var(--table-row))'
+  )
+  expect(cell).not.toHaveClass('bg-background')
+  expect(header).toHaveClass('sticky', 'z-30')
+
+  expect(cell).toHaveClass('border-l', 'border-hairline')
+  expect(header).toHaveClass('border-l', 'border-hairline')
+  expect(cell?.className).toContain('after:-left-px')
+  expect(header?.className).toContain('after:-left-px')
+  expect(cell?.className).not.toMatch(/\bshadow-/)
+  expect(header?.className).not.toMatch(/\bshadow-/)
+})

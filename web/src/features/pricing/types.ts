@@ -138,6 +138,19 @@ export type PricingData = {
   model_order?: ModelOrder
 }
 
+/**
+ * One row of `/api/models/square_usage` (admin-only): requests and tokens a
+ * model served over the requested window.
+ */
+export type ModelSquareUsage = {
+  model_name: string
+  icon?: string
+  vendor_name?: string
+  vendor_icon?: string
+  requests: number
+  tokens: number
+}
+
 export type TokenUnit = 'M' | 'K'
 export type PriceType =
   | 'input'

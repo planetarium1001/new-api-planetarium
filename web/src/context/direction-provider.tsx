@@ -17,64 +17,34 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { DirectionProvider as BaseDirectionProvider } from '@base-ui/react/direction-provider'
-import { createContext, useContext, useEffect, useState } from 'react'
+import { useEffect } from 'react'
 
-import { getCookie, setCookie, removeCookie } from '@/lib/cookies'
+/**
+ * Site direction is locked to LTR: the theme sheet no longer offers a
+ * left-to-right / right-to-left switch (PRD ac-5), so this module is a fixed
+ * shell instead of a cookie-backed state machine.
+ *
+ * 约束（星枢 0.0.3 / U03，改动前先读）：
+ * - 必须继续从本文件导出同名的 `DirectionProvider`：`main.tsx` 与 6 个主题
+ *   测试的 wrapper 都以该路径挂载，本轮不动挂载点。
+ * - 必须在挂载时把 `document.documentElement` 的 `dir` 写成 `ltr`：
+ *   `ui/sidebar.tsx` 的 `ltr:-translate-x-1/2` 与 `ui/calendar.tsx` 的 `rtl:`
+ *   变体都以 `html[dir]` 为触发条件，缺少该属性会让侧栏拖拽手柄偏移 8px。
+ * - 不再读取/写入 `dir` cookie：历史 RTL 偏好不会被恢复，刷新即回到 LTR；
+ *   同时不再提供 `useDirection()` 状态机（全仓已无消费者）。
+ */
+const DIRECTION = 'ltr' as const
 
-export type Direction = 'ltr' | 'rtl'
-
-const DEFAULT_DIRECTION = 'ltr'
-const DIRECTION_COOKIE_NAME = 'dir'
-const DIRECTION_COOKIE_MAX_AGE = 60 * 60 * 24 * 365 // 1 year
-
-type DirectionContextType = {
-  defaultDir: Direction
-  dir: Direction
-  setDir: (dir: Direction) => void
-  resetDir: () => void
-}
-
-const DirectionContext = createContext<DirectionContextType | null>(null)
-
-export function DirectionProvider({ children }: { children: React.ReactNode }) {
-  const [dir, _setDir] = useState<Direction>(
-    () => (getCookie(DIRECTION_COOKIE_NAME) as Direction) || DEFAULT_DIRECTION
-  )
-
+export function DirectionProvider(props: { children: React.ReactNode }) {
+  // LTR is the only supported direction; writing it once is enough because the
+  // value can never change at runtime.
   useEffect(() => {
-    const htmlElement = document.documentElement
-    htmlElement.setAttribute('dir', dir)
-  }, [dir])
-
-  const setDir = (dir: Direction) => {
-    _setDir(dir)
-    setCookie(DIRECTION_COOKIE_NAME, dir, DIRECTION_COOKIE_MAX_AGE)
-  }
-
-  const resetDir = () => {
-    _setDir(DEFAULT_DIRECTION)
-    removeCookie(DIRECTION_COOKIE_NAME)
-  }
+    document.documentElement.setAttribute('dir', DIRECTION)
+  }, [])
 
   return (
-    <DirectionContext
-      value={{
-        defaultDir: DEFAULT_DIRECTION,
-        dir,
-        setDir,
-        resetDir,
-      }}
-    >
-      <BaseDirectionProvider direction={dir}>{children}</BaseDirectionProvider>
-    </DirectionContext>
+    <BaseDirectionProvider direction={DIRECTION}>
+      {props.children}
+    </BaseDirectionProvider>
   )
-}
-
-// eslint-disable-next-line react-refresh/only-export-components
-export function useDirection() {
-  const context = useContext(DirectionContext)
-  if (!context) {
-    throw new Error('useDirection must be used within a DirectionProvider')
-  }
-  return context
 }

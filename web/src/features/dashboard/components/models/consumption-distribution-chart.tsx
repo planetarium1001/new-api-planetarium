@@ -21,20 +21,32 @@ import { AreaChart, BarChart3, WalletCards } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { ChartLegend } from '@/components/chart-legend'
 import { IconBadge } from '@/components/ui/icon-badge'
+import {
+  SEGMENTED_PILL_CLASS,
+  SEGMENTED_TRACK_CLASS,
+  segmentedActiveAttribute,
+} from '@/components/ui/segmented-control'
 import { useThemeCustomization } from '@/context/theme-customization-provider'
 import { useTheme } from '@/context/theme-provider'
 import {
   CONSUMPTION_DISTRIBUTION_CHART_OPTIONS,
   DEFAULT_TIME_GRANULARITY,
 } from '@/features/dashboard/constants'
-import { processChartData } from '@/features/dashboard/lib'
+import {
+  DASHBOARD_MODEL_SERIES_FIELD,
+  processChartData,
+  useDashboardChartLegend,
+} from '@/features/dashboard/lib'
 import type {
   ConsumptionDistributionChartType,
   QuotaDataItem,
 } from '@/features/dashboard/types'
 import { useThemeRadiusPx } from '@/lib/theme-radius'
 import type { TimeGranularity } from '@/lib/time'
+import { useChartPalette } from '@/lib/use-chart-theme'
+import { cn } from '@/lib/utils'
 import { VCHART_OPTION } from '@/lib/vchart'
 
 let themeManagerPromise: Promise<
@@ -69,6 +81,7 @@ export function ConsumptionDistributionChart(
   const [chartType, setChartType] = useState<ConsumptionDistributionChartType>(
     props.defaultChartType ?? 'bar'
   )
+  const palette = useChartPalette()
   const [themeReady, setThemeReady] = useState(false)
   const themeManagerRef = useRef<
     (typeof import('@visactor/vchart'))['ThemeManager'] | null
@@ -104,11 +117,15 @@ export function ConsumptionDistributionChart(
         props.loading ? [] : props.data,
         timeGranularity,
         t,
-        chartRadius
+        chartRadius,
+        palette
       ),
-    [props.data, props.loading, timeGranularity, t, chartRadius]
+    [props.data, props.loading, timeGranularity, t, chartRadius, palette]
   )
+  // Both chart types share one spec colour scale, so the legend selection and
+  // the model colours survive switching between bar and area.
   const spec = chartType === 'bar' ? chartData.spec_line : chartData.spec_area
+  const legend = useDashboardChartLegend(spec, DASHBOARD_MODEL_SERIES_FIELD)
   const specType = typeof spec?.type === 'string' ? spec.type : chartType
   const chartKey = [
     chartType,
@@ -117,11 +134,16 @@ export function ConsumptionDistributionChart(
     props.data.length,
     resolvedTheme,
     customization.preset,
+    legend.isAllSelected ? 'all' : legend.selected.join('+'),
   ].join('-')
 
   return (
-    <div className='overflow-hidden rounded-lg border'>
-      <div className='flex w-full flex-col gap-1.5 border-b px-3 py-2 sm:gap-3 sm:px-5 sm:py-3 lg:flex-row lg:items-center lg:justify-between'>
+    // 图表卡统一表面：与 overview 面板逐字一致，档位只切换 --card-face token。
+    <div
+      data-slot='chart-card'
+      className='bg-surface-1 border-hairline rounded-card flex min-w-0 flex-col overflow-hidden border'
+    >
+      <div className='border-hairline flex w-full flex-col gap-1.5 border-b px-3 py-2 sm:gap-3 sm:px-5 sm:py-3 lg:flex-row lg:items-center lg:justify-between'>
         <div className='flex items-center gap-2'>
           <IconBadge tone='success' size='sm'>
             <WalletCards />
@@ -132,7 +154,8 @@ export function ConsumptionDistributionChart(
           </span>
         </div>
 
-        <div className='bg-muted/60 inline-flex h-7 w-full overflow-x-auto rounded-lg border p-0.5 sm:h-8 sm:w-auto'>
+        {/* 卡头 tab 条复用 SEGMENTED_* 表面；语义保持普通按钮 + aria-pressed。 */}
+        <div className={cn(SEGMENTED_TRACK_CLASS, 'w-full sm:w-auto')}>
           {CONSUMPTION_DISTRIBUTION_CHART_OPTIONS.map((item) => {
             const Icon = CHART_TYPE_ICONS[item.value]
             return (
@@ -140,13 +163,13 @@ export function ConsumptionDistributionChart(
                 key={item.value}
                 type='button'
                 onClick={() => setChartType(item.value)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-md px-3 text-xs font-medium transition-colors ${
+                aria-pressed={chartType === item.value}
+                data-segmented-active={segmentedActiveAttribute(
                   chartType === item.value
-                    ? 'bg-background text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
+                )}
+                className={SEGMENTED_PILL_CLASS}
               >
-                <Icon className='size-3.5' />
+                <Icon aria-hidden='true' className='size-3.5' />
                 {t(item.labelKey)}
               </button>
             )
@@ -154,12 +177,24 @@ export function ConsumptionDistributionChart(
         </div>
       </div>
 
+      {/* 图例在画布外：VChart 内置 legend 已关闭，交由共享 ChartLegend 过滤系列。 */}
+      {legend.items.length > 0 && (
+        <div className='px-2 pt-1.5 sm:px-4 sm:pt-2'>
+          <ChartLegend
+            items={legend.items}
+            selected={legend.selected}
+            onToggle={legend.toggle}
+            ariaLabel={t('Models')}
+          />
+        </div>
+      )}
+
       <div className='h-[300px] p-1.5 sm:h-96 sm:p-2'>
-        {themeReady && spec && (
+        {themeReady && legend.spec && (
           <VChart
             key={chartKey}
             spec={{
-              ...spec,
+              ...legend.spec,
               theme: resolvedTheme === 'dark' ? 'dark' : 'light',
               background: 'transparent',
             }}

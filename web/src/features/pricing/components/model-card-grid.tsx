@@ -16,19 +16,16 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { memo, useMemo, useState } from 'react'
+import { memo, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
-import { getPerfMetricsSummary } from '@/features/performance-metrics/api'
-import { requireServerSuccess } from '@/lib/server-error-message'
 
 import { DEFAULT_PRICING_PAGE_SIZE, DEFAULT_TOKEN_UNIT } from '../constants'
-import type { PricingModel, TokenUnit } from '../types'
+import { useSquarePerf } from '../hooks/use-square-data'
+import type { ModelSquareUsage, PricingModel, TokenUnit } from '../types'
 import { ModelCard } from './model-card'
-import type { ModelPerfBadgeData } from './model-perf-badge'
 
 export interface ModelCardGridProps {
   models: PricingModel[]
@@ -38,8 +35,19 @@ export interface ModelCardGridProps {
   tokenUnit?: TokenUnit
   showRechargePrice?: boolean
   selectedGroup?: string
+  /** Site usage per model, already fetched by the page; optional. */
+  usageMap?: Map<string, ModelSquareUsage>
+  usageDays?: number
 }
 
+/**
+ * Paged grid of model cards.
+ *
+ * Pagination stays a local page index over the filtered list (the pre-existing
+ * contract). The performance summary is requested **once per page** with all
+ * visible model names batched in `recent_model`, so adding a card costs no
+ * extra request (PRD ac-11 / handoff §6).
+ */
 export const ModelCardGrid = memo(function ModelCardGrid(
   props: ModelCardGridProps
 ) {
@@ -54,38 +62,22 @@ export const ModelCardGrid = memo(function ModelCardGrid(
     const start = (currentPage - 1) * pageSize
     return props.models.slice(start, start + pageSize)
   }, [currentPage, pageSize, props.models])
-  const recentModels = pagedModels.map((model) => model.model_name || '')
-  const perfQuery = useQuery({
-    queryKey: ['perf-metrics-summary', 24, recentModels],
-    queryFn: async () =>
-      requireServerSuccess(await getPerfMetricsSummary(24, recentModels)),
-    enabled: recentModels.length > 0,
-    staleTime: 60 * 1000,
-    retry: false,
-  })
 
-  const perfMap = useMemo(() => {
-    const map = new Map<string, ModelPerfBadgeData>()
-    for (const model of perfQuery.data?.data?.models ?? []) {
-      map.set(model.model_name, {
-        ...model,
-        window_start: perfQuery.data?.data.window_start,
-        window_end: perfQuery.data?.data.window_end,
-      })
-    }
-    for (const [name, series] of Object.entries(
-      perfQuery.data?.data?.recent_success_series ?? {}
-    )) {
-      map.set(name, {
-        avg_latency_ms: Number.NaN,
-        avg_tps: Number.NaN,
-        success_rate: Number.NaN,
-        ...map.get(name),
-        recent_success_series: series,
-      })
-    }
-    return map
-  }, [perfQuery.data])
+  const recentModels = useMemo(
+    () =>
+      pagedModels
+        .map((model) => model.model_name || '')
+        .filter((name) => name !== ''),
+    [pagedModels]
+  )
+  const { perfMap } = useSquarePerf(recentModels)
+
+  const goToPrevious = useCallback(() => {
+    setPage((current) => Math.max(1, current - 1))
+  }, [])
+  const goToNext = useCallback(() => {
+    setPage((current) => Math.min(totalPages, current + 1))
+  }, [totalPages])
 
   if (props.models.length === 0) {
     return null
@@ -93,7 +85,10 @@ export const ModelCardGrid = memo(function ModelCardGrid(
 
   return (
     <div className='flex flex-col gap-4 sm:gap-5'>
-      <div className='grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3'>
+      <div
+        data-slot='model-card-grid'
+        className='grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3'
+      >
         {pagedModels.map((model) => (
           <ModelCard
             key={model.id ?? model.model_name}
@@ -110,8 +105,11 @@ export const ModelCardGrid = memo(function ModelCardGrid(
       </div>
 
       {totalPages > 1 && (
-        <div className='text-muted-foreground flex flex-col items-center justify-between gap-3 border-t px-4 py-3 text-sm sm:flex-row'>
-          <p className='text-muted-foreground'>
+        <nav
+          aria-label={t('Pagination')}
+          className='text-muted-foreground border-hairline flex flex-col items-center justify-between gap-3 border-t px-1 py-3 text-sm sm:flex-row'
+        >
+          <p className='text-muted-foreground text-xs tabular-nums'>
             {t('Page {{current}} of {{total}}', {
               current: currentPage,
               total: totalPages,
@@ -122,7 +120,7 @@ export const ModelCardGrid = memo(function ModelCardGrid(
               type='button'
               variant='outline'
               size='sm'
-              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              onClick={goToPrevious}
               disabled={currentPage <= 1}
               className='gap-1.5'
             >
@@ -133,9 +131,7 @@ export const ModelCardGrid = memo(function ModelCardGrid(
               type='button'
               variant='outline'
               size='sm'
-              onClick={() =>
-                setPage((current) => Math.min(totalPages, current + 1))
-              }
+              onClick={goToNext}
               disabled={currentPage >= totalPages}
               className='gap-1.5'
             >
@@ -143,7 +139,7 @@ export const ModelCardGrid = memo(function ModelCardGrid(
               <ChevronRight className='size-4' />
             </Button>
           </div>
-        </div>
+        </nav>
       )}
     </div>
   )

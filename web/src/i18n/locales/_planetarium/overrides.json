@@ -1,0 +1,4 @@
+{
+  "keys": ["Finance", "New API"],
+  "reason": "Upstream keys whose Planetarium wording is intentionally kept. Values live in the _planetarium locale overlays; add a key here only after deciding that the fork wording should win on every upstream sync. `New API` is the upstream brand in the footer attribution: it must stay untranslated in every locale (PRD ac-3) even though ja/ru/vi upstream translates it."
+}

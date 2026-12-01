@@ -20,18 +20,19 @@ For commercial licensing, please contact support@quantumnous.com
 
 import { mergeProps } from '@base-ui/react/merge-props'
 import { useRender } from '@base-ui/react/use-render'
-import { SidebarLeftIcon } from '@hugeicons/core-free-icons'
+import { Cancel01Icon, SidebarLeftIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import * as React from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
 import {
   Sheet,
+  SheetClose,
   SheetContent,
-  SheetDescription,
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
@@ -47,10 +48,42 @@ import { cn } from '@/lib/utils'
 
 const SIDEBAR_COOKIE_NAME = 'sidebar_state'
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
-const SIDEBAR_WIDTH = '13rem'
-const SIDEBAR_WIDTH_MOBILE = '17rem'
+/** Expanded desktop rail: 180px (design §D). */
+const SIDEBAR_WIDTH = '11.25rem'
+/** Phone drawer: 232px, never collapsible (design §D). */
+const SIDEBAR_WIDTH_MOBILE = '14.5rem'
+/** Icon column inside the collapsed rail: 44px. */
 const SIDEBAR_WIDTH_ICON = '2.75rem'
+/**
+ * Collapsed desktop rail: 56px. The extra 12px is the horizontal padding that
+ * centers the 44px icon column, so the rail stays `--sidebar-width-icon` +
+ * padding instead of hard-coding a second icon size (design §D).
+ */
+const SIDEBAR_WIDTH_ICON_RAIL = '3.5rem'
 const SIDEBAR_KEYBOARD_SHORTCUT = 'b'
+/** DOM id controlled by {@link SidebarTrigger} on desktop (`aria-controls`). */
+const SIDEBAR_DESKTOP_ID = 'app-sidebar'
+/** DOM id controlled by {@link SidebarTrigger} on phones (`aria-controls`). */
+const SIDEBAR_MOBILE_ID = 'app-sidebar-mobile'
+/** Ctrl/⌘+B stays native inside text entry (cursor left / bold in editors). */
+const SIDEBAR_SHORTCUT_IGNORED_TARGETS =
+  'input, textarea, select, [contenteditable]:not([contenteditable="false"])'
+
+function isEditableShortcutTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  if (target.isContentEditable) return true
+  return target.closest(SIDEBAR_SHORTCUT_IGNORED_TARGETS) !== null
+}
+
+function shouldIgnoreSidebarShortcut(event: KeyboardEvent): boolean {
+  return (
+    event.defaultPrevented ||
+    event.isComposing ||
+    // Holding the keys must not flip the rail back and forth.
+    event.repeat ||
+    isEditableShortcutTarget(event.target)
+  )
+}
 
 type SidebarContextProps = {
   state: 'expanded' | 'collapsed'
@@ -71,6 +104,17 @@ function useSidebar() {
   }
 
   return context
+}
+
+/**
+ * Sidebar context for surfaces that may render outside `SidebarProvider`.
+ *
+ * Public pages (landing page, auth pages) mount the theme sheet without an app
+ * shell, so sidebar-dependent controls have to be able to opt out instead of
+ * throwing. Prefer {@link useSidebar} wherever the provider is guaranteed.
+ */
+function useSidebarOptional(): SidebarContextProps | null {
+  return React.useContext(SidebarContext)
 }
 
 function SidebarProvider({
@@ -116,13 +160,11 @@ function SidebarProvider({
   // Adds a keyboard shortcut to toggle the sidebar.
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.key === SIDEBAR_KEYBOARD_SHORTCUT &&
-        (event.metaKey || event.ctrlKey)
-      ) {
-        event.preventDefault()
-        toggleSidebar()
-      }
+      if (event.key !== SIDEBAR_KEYBOARD_SHORTCUT) return
+      if (!(event.metaKey || event.ctrlKey)) return
+      if (shouldIgnoreSidebarShortcut(event)) return
+      event.preventDefault()
+      toggleSidebar()
     }
 
     window.addEventListener('keydown', handleKeyDown)
@@ -154,11 +196,15 @@ function SidebarProvider({
           {
             '--sidebar-width': SIDEBAR_WIDTH,
             '--sidebar-width-icon': SIDEBAR_WIDTH_ICON,
+            '--sidebar-width-icon-rail': SIDEBAR_WIDTH_ICON_RAIL,
             ...style,
           } as React.CSSProperties
         }
         className={cn(
-          'group/sidebar-wrapper has-data-[variant=inset]:bg-sidebar flex min-h-svh w-full',
+          // The shell owns the viewport: one full-height row containing the
+          // sidebar and the inset. No `min-h-svh` growth, no wrapper background
+          // — the layout-level ambient backdrop shows through the content area.
+          'group/sidebar-wrapper flex h-svh min-h-0 w-full overflow-hidden',
           className
         )}
         {...props}
@@ -183,6 +229,7 @@ function Sidebar({
   collapsible?: 'offcanvas' | 'icon' | 'none'
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+  const { t } = useTranslation()
 
   if (collapsible === 'none') {
     return (
@@ -203,23 +250,45 @@ function Sidebar({
     return (
       <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
         <SheetContent
+          id={SIDEBAR_MOBILE_ID}
           dir={dir}
           data-sidebar='sidebar'
           data-slot='sidebar'
           data-mobile='true'
-          className='bg-sidebar text-sidebar-foreground pointer-events-auto z-60 w-(--sidebar-width) p-0 [&>button]:hidden'
+          showCloseButton={false}
+          className='bg-sidebar text-sidebar-foreground pointer-events-auto z-60 w-(--sidebar-width) p-0'
           style={
             {
+              // 232px phone drawer; `w-(--sidebar-width)` reads this override.
               '--sidebar-width': SIDEBAR_WIDTH_MOBILE,
             } as React.CSSProperties
           }
           side={side}
         >
           <SheetHeader className='sr-only'>
-            <SheetTitle>Sidebar</SheetTitle>
-            <SheetDescription>Displays the mobile sidebar.</SheetDescription>
+            <SheetTitle>{t('Sidebar')}</SheetTitle>
           </SheetHeader>
-          <div className='flex h-full w-full flex-col'>{children}</div>
+          <div className='flex h-full w-full flex-col'>
+            {/* Visible close affordance: the drawer is reachable by touch, so an
+                explicit control beats relying on backdrop taps or Esc. */}
+            <SheetClose
+              aria-label={t('Close menu')}
+              render={
+                <Button
+                  variant='ghost'
+                  size='icon-sm'
+                  className='text-muted-foreground hover:text-foreground absolute top-2 right-2 z-10'
+                />
+              }
+            >
+              <HugeiconsIcon
+                icon={Cancel01Icon}
+                strokeWidth={2}
+                aria-hidden='true'
+              />
+            </SheetClose>
+            {children}
+          </div>
         </SheetContent>
       </Sheet>
     )
@@ -227,6 +296,7 @@ function Sidebar({
 
   return (
     <div
+      id={SIDEBAR_DESKTOP_ID}
       className='group peer text-sidebar-foreground hidden md:block'
       data-state={state}
       data-collapsible={state === 'collapsed' ? collapsible : ''}
@@ -241,20 +311,24 @@ function Sidebar({
           'relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear',
           'group-data-[collapsible=offcanvas]:w-0',
           'group-data-[side=right]:rotate-180',
-          variant === 'floating' || variant === 'inset'
-            ? 'group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]'
-            : 'group-data-[collapsible=icon]:w-(--sidebar-width-icon)'
+          // Both the plain and the floating/inset variants collapse to the same
+          // 56px icon rail; variant padding lives inside the container.
+          'group-data-[collapsible=icon]:w-(--sidebar-width-icon-rail)'
         )}
       />
       <div
         data-slot='sidebar-container'
         data-side={side}
         className={cn(
-          'fixed top-[var(--app-header-height,0px)] bottom-0 z-10 hidden h-[calc(100svh-var(--app-header-height,0px))] w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex',
-          // Adjust the padding for floating and inset variants.
+          // Full viewport height: the app header now lives inside the inset, so
+          // the rail no longer offsets itself by `--app-header-height`.
+          'fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex',
+          // Adjust the padding for floating and inset variants; both variants
+          // collapse to the same icon rail width.
+          'group-data-[collapsible=icon]:w-(--sidebar-width-icon-rail)',
           variant === 'floating' || variant === 'inset'
-            ? 'p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]'
-            : 'group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l',
+            ? 'p-2'
+            : 'group-data-[side=left]:border-r group-data-[side=right]:border-l',
           className
         )}
         {...props}
@@ -276,7 +350,9 @@ function SidebarTrigger({
   onClick,
   ...props
 }: React.ComponentProps<typeof Button>) {
-  const { toggleSidebar } = useSidebar()
+  const { isMobile, open, openMobile, toggleSidebar } = useSidebar()
+  const { t } = useTranslation()
+  const expanded = isMobile ? openMobile : open
 
   return (
     <Button
@@ -284,6 +360,9 @@ function SidebarTrigger({
       data-slot='sidebar-trigger'
       variant='ghost'
       size='icon-sm'
+      aria-controls={isMobile ? SIDEBAR_MOBILE_ID : SIDEBAR_DESKTOP_ID}
+      aria-expanded={expanded}
+      aria-haspopup={isMobile ? 'dialog' : undefined}
       className={cn(className)}
       onClick={(event) => {
         onClick?.(event)
@@ -291,23 +370,29 @@ function SidebarTrigger({
       }}
       {...props}
     >
-      <HugeiconsIcon icon={SidebarLeftIcon} strokeWidth={2} />
-      <span className='sr-only'>Toggle Sidebar</span>
+      <HugeiconsIcon
+        icon={SidebarLeftIcon}
+        strokeWidth={2}
+        aria-hidden='true'
+      />
+      <span className='sr-only'>{t('Toggle sidebar')}</span>
     </Button>
   )
 }
 
 function SidebarRail({ className, ...props }: React.ComponentProps<'button'>) {
   const { toggleSidebar } = useSidebar()
+  const { t } = useTranslation()
+  const label = t('Toggle sidebar')
 
   return (
     <button
       data-sidebar='rail'
       data-slot='sidebar-rail'
-      aria-label='Toggle Sidebar'
+      aria-label={label}
       tabIndex={-1}
       onClick={toggleSidebar}
-      title='Toggle Sidebar'
+      title={label}
       className={cn(
         'hover:after:bg-sidebar-border absolute inset-y-0 z-20 hidden w-4 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] sm:flex ltr:-translate-x-1/2 rtl:-translate-x-1/2',
         'in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize',
@@ -322,12 +407,19 @@ function SidebarRail({ className, ...props }: React.ComponentProps<'button'>) {
   )
 }
 
-function SidebarInset({ className, ...props }: React.ComponentProps<'main'>) {
+/**
+ * Inset column of the shell.
+ *
+ * Deliberately a `div`, not a `main`: the page layout owns the single main
+ * landmark (see `layout/components/main.tsx`), so the shell cannot introduce a
+ * second, unnamed `main` around the header and content.
+ */
+function SidebarInset({ className, ...props }: React.ComponentProps<'div'>) {
   return (
-    <main
+    <div
       data-slot='sidebar-inset'
       className={cn(
-        'bg-background relative flex w-full flex-1 flex-col md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2',
+        'bg-background relative flex w-full min-w-0 flex-1 flex-col md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2',
         className
       )}
       {...props}
@@ -391,7 +483,11 @@ function SidebarContent({ className, ...props }: React.ComponentProps<'div'>) {
       data-slot='sidebar-content'
       data-sidebar='content'
       className={cn(
-        'no-scrollbar flex min-h-0 flex-1 flex-col gap-0 overflow-auto group-data-[collapsible=icon]:overflow-hidden',
+        // Exactly one vertical scroll column for the navigation, in both the
+        // expanded tree and the 56px icon rail. `overflow-x-hidden` (instead of
+        // the previous collapsed `overflow-hidden`) keeps the rail scrollable on
+        // short viewports without letting a second, horizontal scrollbar appear.
+        'no-scrollbar flex min-h-0 flex-1 flex-col gap-0 overflow-x-hidden overflow-y-auto',
         className
       )}
       {...props}
@@ -420,7 +516,7 @@ function SidebarGroupLabel({
     props: mergeProps<'div'>(
       {
         className: cn(
-          'flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium text-sidebar-foreground/70 ring-sidebar-ring outline-hidden transition-[margin,opacity] duration-200 ease-linear group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0',
+          'flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-medium text-sidebar-foreground ring-sidebar-ring outline-hidden transition-[margin,opacity] duration-200 ease-linear group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 focus-visible:ring-2 [&>svg]:size-4 [&>svg]:shrink-0',
           className
         ),
       },
@@ -495,7 +591,11 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<'li'>) {
 }
 
 const sidebarMenuButtonVariants = cva(
-  'peer/menu-button group/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:p-2! hover:bg-muted hover:text-sidebar-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-open:hover:bg-muted data-open:hover:text-sidebar-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground data-active:hover:bg-sidebar-accent data-active:hover:text-sidebar-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate',
+  // Collapsed icon rail: keep the label in the accessibility tree instead of
+  // `display:none` (sr-only), so every rail item still has an accessible name.
+  // `mx-auto` centers the 32px button inside the 56px rail: without it the
+  // fixed `size-8!` width left-aligns the icon against the sidebar edge.
+  'peer/menu-button group/menu-button flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm ring-sidebar-ring outline-hidden transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:p-2! group-data-[collapsible=icon]:[&>span]:sr-only hover:bg-muted hover:text-sidebar-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-open:hover:bg-muted data-open:hover:text-sidebar-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground data-active:hover:bg-sidebar-accent data-active:hover:text-sidebar-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0 [&>span:last-child]:truncate',
   {
     variants: {
       variant: {
@@ -738,4 +838,5 @@ export {
   SidebarSeparator,
   SidebarTrigger,
   useSidebar,
+  useSidebarOptional,
 }

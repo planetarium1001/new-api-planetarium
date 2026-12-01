@@ -31,7 +31,6 @@ import {
   formatLatency,
   formatThroughput,
   formatUptimePct,
-  getSuccessRateTextClass,
 } from '@/features/performance-metrics/lib/format'
 import type {
   PerformanceGroup,
@@ -41,6 +40,7 @@ import { requireServerSuccess } from '@/lib/server-error-message'
 import { cn } from '@/lib/utils'
 
 import type { UptimeDayPoint } from '../lib/mock-stats'
+import { getSuccessRateInkTextClass } from '../lib/model-perf'
 import type { PricingModel } from '../types'
 import { LatencyTrendChart, UptimeTrendChart } from './model-details-charts'
 import { UptimeSparkline } from './model-details-uptime-sparkline'
@@ -54,7 +54,7 @@ function StatCard(props: {
 }) {
   const Icon = props.icon
   return (
-    <div className='bg-background flex flex-col gap-1 rounded-lg border p-3'>
+    <div className='bg-surface-2 border-hairline flex flex-col gap-1 rounded-xl border p-3'>
       <span className='text-muted-foreground inline-flex items-center gap-1.5 text-[10px] font-medium tracking-wider uppercase'>
         <Icon className='size-3' />
         {props.label}
@@ -68,9 +68,7 @@ function StatCard(props: {
         {props.value}
       </span>
       {props.hint && (
-        <span className='text-muted-foreground/70 text-[11px]'>
-          {props.hint}
-        </span>
+        <span className='text-muted-foreground text-[11px]'>{props.hint}</span>
       )}
     </div>
   )
@@ -161,7 +159,7 @@ export function ModelDetailsPerformance(props: { model: PricingModel }) {
 
   if (metricsQuery.isLoading || performances.length === 0) {
     return (
-      <div className='text-muted-foreground rounded-lg border p-6 text-center text-sm'>
+      <div className='text-muted-foreground bg-surface-2 border-hairline rounded-xl border p-6 text-center text-sm'>
         {t('Performance data is not yet available for this model.')}
       </div>
     )
@@ -197,7 +195,7 @@ export function ModelDetailsPerformance(props: { model: PricingModel }) {
                 })
               : t('No incidents in the last 24 hours')
           }
-          valueClassName={getSuccessRateTextClass(successRate)}
+          valueClassName={getSuccessRateInkTextClass(successRate)}
         />
       </div>
 
@@ -208,7 +206,7 @@ export function ModelDetailsPerformance(props: { model: PricingModel }) {
           description={t('Average latency, TTFT, TPS, and success rate')}
         />
         <StaticDataTable
-          className='rounded-lg'
+          className='rounded-xl'
           tableClassName='text-sm'
           headerRowClassName={tableStyles.compactHeaderRow}
           data={performances}
@@ -265,7 +263,14 @@ export function ModelDetailsPerformance(props: { model: PricingModel }) {
           title={t('Latency trend (last 24h)')}
           description={t('Average TTFT')}
         />
-        <LatencyTrendChart series={latencySeries} />
+        {/* 定价详情的图表卡面在消费点补：图表组件本身保持裸 role='img' 定高，
+            避免 padding/border 挤压画布；canvas 仍为 transparent。 */}
+        <div
+          data-slot='chart-card'
+          className='bg-surface-1 border-hairline rounded-card flex min-w-0 flex-col overflow-hidden border p-2'
+        >
+          <LatencyTrendChart series={latencySeries} />
+        </div>
       </section>
 
       <section>
@@ -286,7 +291,12 @@ export function ModelDetailsPerformance(props: { model: PricingModel }) {
             ) : null
           }
         />
-        <UptimeTrendChart series={uptimeSeries} />
+        <div
+          data-slot='chart-card'
+          className='bg-surface-1 border-hairline rounded-card flex min-w-0 flex-col overflow-hidden border p-2'
+        >
+          <UptimeTrendChart series={uptimeSeries} />
+        </div>
       </section>
     </div>
   )
@@ -302,15 +312,13 @@ function SectionHeader(props: {
   return (
     <div className='mb-2 flex flex-wrap items-center justify-between gap-2'>
       <div className='flex min-w-0 items-center gap-2'>
-        <Icon className='text-muted-foreground/70 size-3.5 shrink-0' />
+        <Icon className='text-muted-foreground size-3.5 shrink-0' />
         <div className='min-w-0'>
           <div className='text-foreground text-sm font-semibold'>
             {props.title}
           </div>
           {props.description && (
-            <p className='text-muted-foreground/80 text-xs'>
-              {props.description}
-            </p>
+            <p className='text-muted-foreground text-xs'>{props.description}</p>
           )}
         </div>
       </div>

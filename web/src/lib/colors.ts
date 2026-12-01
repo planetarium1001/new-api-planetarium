@@ -87,8 +87,13 @@ export function getBgColorClass(color?: string): string {
 }
 
 /**
- * Chart color palette - Modern gradient colors compatible with light/dark themes
- * Uses HSL format for better theme adaptation
+ * Chart color palette.
+ *
+ * @deprecated The hard-coded HSL list does not follow the flavor tokens, so a
+ * theme switch left the charts painted in the old palette. Charts must use
+ * {@link getChartPalette} (or the `useChartPalette` hook) instead, which reads
+ * `--chart-1…8` from the active flavor. The export stays for backwards
+ * compatibility; nothing in the app reads it any more.
  */
 export const CHART_COLORS = [
   'hsl(217, 91%, 60%)', // blue
@@ -106,10 +111,110 @@ export const CHART_COLORS = [
 ] as const
 
 /**
- * Get a chart color by index (cycles through the palette)
+ * Chart color palette tokens, in drawing order.
+ *
+ * Eight slots, one per `--chart-N` token the flavor blocks declare in
+ * `theme-presets.css`: `--chart-1` is the primary series colour (it equals
+ * `--primary` in every flavor), `--chart-2` the flavor's alternate accent, and
+ * `--chart-3…8` the remaining flavor accents. Reading the tokens keeps charts
+ * in sync with the twelve flavors without duplicating their values.
+ *
+ * The static gate (`scripts/check-theme-flavors.mjs`) holds the matching rules:
+ * chart-1 == primary, chart-2 == the flavor preview swatch, ≥3:1 contrast on the
+ * card face, and ≥20 ΔE76 between neighbour slots.
+ */
+export const CHART_PALETTE_TOKENS = [
+  '--chart-1',
+  '--chart-2',
+  '--chart-3',
+  '--chart-4',
+  '--chart-5',
+  '--chart-6',
+  '--chart-7',
+  '--chart-8',
+] as const
+
+/**
+ * Fallback palette used when the tokens cannot be read (SSR, first paint).
+ *
+ * Mirrors `--chart-1…8` on `:root` in `theme.css` (the `planetarium-day` values)
+ * as plain hex, because a canvas cannot paint an `oklch()`/`color-mix()` string
+ * without a DOM round trip. `src/lib/__tests__/chart-palette.test.ts` keeps the
+ * two lists identical.
+ */
+export const CHART_PALETTE_FALLBACK: readonly string[] = [
+  '#c23a7c',
+  '#3b6fd4',
+  '#7b5cd6',
+  '#2f8f5b',
+  '#a8661a',
+  '#b8332b',
+  '#7d8f2a',
+  '#4a6f8a',
+]
+
+/** Colour spaces a chart canvas cannot parse on its own. */
+const UNPARSEABLE_COLOR_SPACES = [
+  'oklch(',
+  'oklab(',
+  'color-mix(',
+  'color(',
+  'lab(',
+  'lch(',
+]
+
+/**
+ * Normalize one token value into a colour a chart library can parse.
+ *
+ * Hex/rgb/hsl tokens are already paintable and pass through untouched (which
+ * also keeps the helper silent in environments without a canvas backend).
+ * Flavors authored with `oklch()`/`color-mix()` are resolved by a 2d context
+ * round trip into `#rrggbb`.
+ */
+function normalizeChartColor(raw: string, fallback: string): string {
+  const value = raw.trim()
+  if (!value) return fallback
+  if (!UNPARSEABLE_COLOR_SPACES.some((space) => value.includes(space))) {
+    return value
+  }
+  if (typeof document === 'undefined') return fallback
+  const context = document.createElement('canvas').getContext('2d')
+  if (!context) return fallback
+  try {
+    context.fillStyle = '#000'
+    context.fillStyle = value
+    const resolved = String(context.fillStyle)
+    return resolved || fallback
+  } catch {
+    return fallback
+  }
+}
+
+/**
+ * Resolve the chart palette of the active flavor from the theme tokens.
+ *
+ * Returns eight colours, in drawing order (`--chart-1…8`). Tokens live on
+ * `<html>` (`html[data-theme-flavor='…']`), so the document element is the
+ * measured node. Call it inside a theme-change subscription
+ * (`useChartPalette`) to keep charts in sync when the flavor switches.
+ */
+export function getChartPalette(): string[] {
+  if (typeof document === 'undefined') return [...CHART_PALETTE_FALLBACK]
+  const styles = getComputedStyle(document.documentElement)
+  return CHART_PALETTE_TOKENS.map((token: string, index: number) =>
+    normalizeChartColor(
+      styles.getPropertyValue(token),
+      CHART_PALETTE_FALLBACK[index]
+    )
+  )
+}
+
+/**
+ * Get a chart color by index (cycles through the token palette of the flavor).
  */
 export function getChartColor(index: number): string {
-  return CHART_COLORS[index % CHART_COLORS.length]
+  const palette = getChartPalette()
+  return palette[index % palette.length]
 }
 
 /**

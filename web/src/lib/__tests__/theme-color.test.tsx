@@ -19,13 +19,18 @@ For commercial licensing, please contact support@quantumnous.com
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
-import { resolveThemeColor, useThemeColor } from '../theme-color'
+import {
+  applyThemeColorMeta,
+  getThemeFlavorColor,
+  resolveThemeColor,
+  useThemeColor,
+} from '../theme-color'
 
 // jsdom does not resolve var() in computed styles, so stand in for the CSS
-// cascade: the dark class lives on <html> and the preset attribute on <body>,
+// cascade: the dark class lives on <html> and the flavor attributes on <body>,
 // as in theme.css and theme-presets.css.
 function cascadedForeground(): string {
-  if (document.body.getAttribute('data-theme-preset') === 'rose-garden') {
+  if (document.body.getAttribute('data-theme-flavor') === 'mocha') {
     return 'rgb(80, 20, 40)'
   }
   return document.documentElement.classList.contains('dark')
@@ -44,7 +49,7 @@ describe('useThemeColor', () => {
 
   afterEach(() => {
     document.documentElement.classList.remove('dark')
-    document.body.removeAttribute('data-theme-preset')
+    document.body.removeAttribute('data-theme-flavor')
     vi.restoreAllMocks()
   })
 
@@ -64,14 +69,43 @@ describe('useThemeColor', () => {
     expect(result.current).toBe('rgb(245, 245, 245)')
   })
 
-  test('re-resolves when the theme preset attribute changes on body', async () => {
+  test('re-resolves when the theme flavor attribute changes on body', async () => {
     const { result } = renderHook(() => useThemeColor('--foreground'))
 
     await act(async () => {
-      document.body.setAttribute('data-theme-preset', 'rose-garden')
+      document.body.setAttribute('data-theme-flavor', 'mocha')
     })
 
     expect(result.current).toBe('rgb(80, 20, 40)')
+  })
+})
+
+describe('theme-color meta', () => {
+  beforeEach(() => {
+    const meta = document.createElement('meta')
+    meta.setAttribute('name', 'theme-color')
+    meta.setAttribute('content', '#fff')
+    document.head.appendChild(meta)
+  })
+
+  afterEach(() => {
+    document.querySelector("meta[name='theme-color']")?.remove()
+  })
+
+  test('resolves the canvas colour of a flavor', () => {
+    expect(getThemeFlavorColor('planetarium-night')).toBe('#0b0f1a')
+    expect(getThemeFlavorColor('planetarium-day')).toBe('#f6f3ec')
+    expect(getThemeFlavorColor('mocha')).toBe('#1e1e2e')
+  })
+
+  test('writes the active flavor colour to meta[name=theme-color]', () => {
+    applyThemeColorMeta('planetarium-night')
+
+    expect(
+      document
+        .querySelector("meta[name='theme-color']")
+        ?.getAttribute('content')
+    ).toBe('#0b0f1a')
   })
 })
 

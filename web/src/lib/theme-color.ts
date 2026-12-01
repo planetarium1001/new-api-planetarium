@@ -18,9 +18,13 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useEffect, useState } from 'react'
 
+import { getThemeFlavor, type ThemeFlavor } from './theme-customization'
+
+export const THEME_COLOR_META_SELECTOR = "meta[name='theme-color']"
+
 /**
  * Resolve a theme color token (e.g. `--foreground`) to an `rgba()` string a
- * canvas chart can draw with. The token is read from `<body>` so theme preset
+ * canvas chart can draw with. The token is read from `<body>` so theme flavor
  * overrides apply, and normalized through a canvas because tokens are written
  * as `oklch()` / `color-mix()`, which chart libraries do not parse.
  */
@@ -44,8 +48,27 @@ export function resolveThemeColor(cssVariable: string): string | undefined {
 }
 
 /**
+ * Canvas colour of a flavor (`swatches[0]`), used for the browser chrome.
+ *
+ * Mobile browsers paint the address bar with `<meta name="theme-color">`, so it
+ * must follow the active flavor instead of the light/dark mode alone.
+ */
+export function getThemeFlavorColor(flavor: ThemeFlavor): string {
+  return getThemeFlavor(flavor)?.swatches[0] ?? '#0b0f1a'
+}
+
+/** Keep `<meta name="theme-color">` in sync with the active flavor. */
+export function applyThemeColorMeta(flavor: ThemeFlavor): void {
+  if (typeof document === 'undefined') return
+  const meta = document.querySelector<HTMLMetaElement>(
+    THEME_COLOR_META_SELECTOR
+  )
+  if (meta) meta.setAttribute('content', getThemeFlavorColor(flavor))
+}
+
+/**
  * Track a theme color token. The light/dark class on `<html>` and the theme
- * preset attribute on `<body>` are applied by provider effects that run after
+ * flavor attributes on `<body>` are applied by provider effects that run after
  * this hook's, so the color is re-resolved when either attribute changes.
  */
 export function useThemeColor(cssVariable: string): string | undefined {
@@ -62,7 +85,7 @@ export function useThemeColor(cssVariable: string): string | undefined {
     })
     observer.observe(document.body, {
       attributes: true,
-      attributeFilter: ['data-theme-preset'],
+      attributeFilter: ['data-theme-family', 'data-theme-flavor'],
     })
     return () => observer.disconnect()
   }, [cssVariable])

@@ -18,6 +18,11 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useTranslation } from 'react-i18next'
 
+import {
+  SEGMENTED_PILL_CLASS,
+  SEGMENTED_TRACK_CLASS,
+  segmentedActiveAttribute,
+} from '@/components/ui/segmented-control'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { toIntlLocale } from '@/i18n/languages'
 import { formatNumber } from '@/lib/format'
@@ -34,11 +39,19 @@ type PluginKindSwitchProps = {
   onValueChange: (kind: PluginKind) => void
 }
 
-/** A segmented switch: the chosen item is raised on a muted track. */
-export const SEGMENTED_SWITCH_CLASS =
-  'bg-muted h-8 max-w-full shrink-0 overflow-x-auto rounded-lg p-[3px]'
-export const SEGMENTED_SWITCH_ITEM_CLASS =
-  'text-muted-foreground hover:text-foreground aria-pressed:bg-background aria-pressed:text-foreground dark:aria-pressed:bg-input/40 h-full gap-1.5 rounded-md px-2.5 hover:bg-transparent aria-pressed:shadow-sm'
+/**
+ * A segmented switch: the chosen item is the raised capsule on a muted track.
+ *
+ * Both class names re-export the shared segmented language and are kept as
+ * named exports because the marketplace group switch and the model-square sort
+ * switch render the same control shape from here. Those two only set
+ * `aria-pressed` (no `data-segmented-active`), which is why the shared pill
+ * accepts `aria-pressed` as an equivalent selection marker — otherwise they
+ * would need a second, hand-rolled style set and the app would show two
+ * different "selected" languages again.
+ */
+export const SEGMENTED_SWITCH_CLASS = SEGMENTED_TRACK_CLASS
+export const SEGMENTED_SWITCH_ITEM_CLASS = SEGMENTED_PILL_CLASS
 
 /** Task / Provider / Request processing, each with its plugin count. */
 export function PluginKindSwitch(props: PluginKindSwitchProps) {
@@ -61,6 +74,7 @@ export function PluginKindSwitch(props: PluginKindSwitchProps) {
         <ToggleGroupItem
           key={kind}
           value={kind}
+          data-segmented-active={segmentedActiveAttribute(kind === props.value)}
           className={SEGMENTED_SWITCH_ITEM_CLASS}
         >
           {t(PLUGIN_KIND_LABELS[kind])}{' '}

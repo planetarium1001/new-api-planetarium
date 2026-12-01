@@ -34,27 +34,47 @@ type SidebarModulesAdminConfig = Record<string, SidebarSectionConfig>
 type SidebarModulesUserConfig = SidebarModulesAdminConfig | null
 
 /**
- * Default sidebar modules configuration
+ * Default sidebar modules configuration for this fork.
+ *
+ * The sidebar rendering was regrouped into the reference zones (build & use /
+ * finance / account & security / admin), so every visibility toggle still
+ * governs the same URL. Defaults follow those zones: 工作台 / 数据看板 /
+ * 模型广场 / API 密钥 / 日志 / 审计日志, 钱包, 个人设置, 安全与访问 and the
+ * operator pages are visible; 绘图 / 任务日志 与 订阅 stay hidden until an
+ * operator enables them. 安全与访问 shipped opt-in until 星枢 0.0.8; it is now
+ * on by default because the login-email binding, step-up verification and 2FA
+ * all live there and the profile page links to it (PRD ac-8). Keep
+ * `SIDEBAR_MODULES_DEFAULT` in
+ * `features/system-settings/maintenance/config.ts` in sync.
+ *
+ * The `chat` section (游乐场 + 会话) was retired in 星枢 0.0.3. A backend
+ * snapshot may still carry it, but it is never consulted: no URL maps to it any
+ * more and `lib/nav-modules.ts` reports its modules as permanently disabled.
+ *
+ * These defaults only fill gaps: the backend `SidebarModulesAdmin` setting and
+ * the per-user `sidebar_modules` overlay still win at runtime, so an operator
+ * can re-enable any entry. An absent, blank, or unparsable setting falls back
+ * to this object.
  */
-const DEFAULT_SIDEBAR_MODULES: SidebarModulesAdminConfig = {
-  chat: {
-    enabled: true,
-    playground: true,
-    chat: true,
-  },
+export const DEFAULT_SIDEBAR_MODULES: SidebarModulesAdminConfig = {
   console: {
     enabled: true,
     detail: true,
+    pricing: true,
     token: true,
     log: true,
+    // Audit logs are the second log entry of the build & use zone, so they are
+    // visible by default too.
     audit: true,
-    midjourney: true,
-    task: true,
+    midjourney: false,
+    task: false,
   },
   personal: {
     enabled: true,
     topup: true,
     personal: true,
+    // 星枢 0.0.8 (PRD ac-8): the account-security page carries the real login
+    // email binding and 2FA, so its console entry is visible by default.
     security: true,
   },
   admin: {
@@ -64,7 +84,7 @@ const DEFAULT_SIDEBAR_MODULES: SidebarModulesAdminConfig = {
     redemption: true,
     user: true,
     setting: true,
-    subscription: true,
+    subscription: false,
   },
 }
 
@@ -95,13 +115,22 @@ const mergeWithDefaultSidebarModules = (
 
 /**
  * Mapping from URL to configuration keys
+ *
+ * `/playground` is intentionally absent: playground/chat were retired in
+ * 星枢 0.0.3, so no visibility toggle can bring those URLs back (see
+ * `RETIRED_SIDEBAR_MODULES` in `lib/nav-modules.ts`).
  */
 const URL_TO_CONFIG_MAP: Record<string, { section: string; module: string }> = {
-  '/playground': { section: 'chat', module: 'playground' },
   '/dashboard': { section: 'console', module: 'detail' },
   '/dashboard/overview': { section: 'console', module: 'detail' },
   '/dashboard/models': { section: 'console', module: 'detail' },
+  '/dashboard/flow': { section: 'console', module: 'detail' },
   '/dashboard/users': { section: 'console', module: 'detail' },
+  // The model square moved into the console shell; `/pricing` stays mapped
+  // while it redirects to `/market` so the console/pricing toggle keeps
+  // governing both URLs.
+  '/market': { section: 'console', module: 'pricing' },
+  '/pricing': { section: 'console', module: 'pricing' },
   '/keys': { section: 'console', module: 'token' },
   '/usage-logs': { section: 'console', module: 'log' },
   '/usage-logs/common': { section: 'console', module: 'log' },
@@ -197,24 +226,16 @@ function isModuleEnabled(
 
 /**
  * Check if a navigation item should be visible
+ *
+ * The `chat-presets` branch is gone with the retired chat group: no nav group
+ * emits that item type any more (the sidebar group, the only producer, was
+ * removed in 星枢 0.0.3). An unknown item shape still defaults to visible.
  */
 function isNavItemVisible(
   item: NavItem,
   adminConfig: SidebarModulesAdminConfig,
   userConfig: SidebarModulesUserConfig
 ): boolean {
-  // Handle dynamic chat presets type — also runs the admin × user AND gate
-  if ('type' in item && item.type === 'chat-presets') {
-    const adminChat = adminConfig.chat
-    const adminAllowed = Boolean(adminChat?.enabled && adminChat.chat === true)
-    if (!adminAllowed) return false
-    if (!userConfig) return true
-    const userChat = userConfig.chat
-    if (!userChat) return true
-    if (userChat.enabled === false) return false
-    return userChat.chat !== false
-  }
-
   // Handle direct link type
   if ('url' in item && item.url) {
     const configUrls = item.configUrls ?? [item.url]

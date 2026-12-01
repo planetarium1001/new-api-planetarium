@@ -17,41 +17,39 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { createFileRoute, redirect } from '@tanstack/react-router'
-import z from 'zod'
 
-import { ModelDetails } from '@/features/pricing/components/model-details'
-import { getModuleAccessForGuard } from '@/lib/nav-modules'
+import { marketSearchSchema } from '@/features/pricing/lib/search-schema'
+import { resolveAuthentication } from '@/lib/auth-session'
 import { useAuthStore } from '@/stores/auth-store'
 
-const modelDetailsSearchSchema = z.object({
-  search: z.string().optional(),
-  sort: z.string().optional(),
-  vendor: z.string().optional(),
-  group: z.string().optional(),
-  quotaType: z.string().optional(),
-  endpointType: z.string().optional(),
-  tag: z.string().optional(),
-  tokenUnit: z.enum(['M', 'K']).optional(),
-  view: z.enum(['card', 'table']).optional().catch(undefined),
-  rechargePrice: z.boolean().optional(),
-})
-
+/**
+ * Legacy model deep link.
+ *
+ * The detail page now lives inside the console (`/market/$modelId`) so it shares
+ * the sidebar and the in-shell header. Old bookmarks keep their display
+ * switches (token unit, recharge prices, group) through the redirect.
+ */
 export const Route = createFileRoute('/pricing/$modelId/')({
-  validateSearch: modelDetailsSearchSchema,
-  beforeLoad: async ({ context, location }) => {
-    const access = await getModuleAccessForGuard(context.queryClient, 'pricing')
-    if (!access.enabled) {
-      throw redirect({ to: '/' })
+  validateSearch: marketSearchSchema,
+  beforeLoad: async ({ location, params }) => {
+    await resolveAuthentication()
+
+    const { auth } = useAuthStore.getState()
+    const modelId = params.modelId
+
+    if (!auth.user) {
+      throw redirect({
+        to: '/sign-in',
+        search: {
+          redirect: `/market/${encodeURIComponent(modelId)}${location.searchStr}`,
+        },
+      })
     }
-    if (access.requireAuth) {
-      const { auth } = useAuthStore.getState()
-      if (!auth.user) {
-        throw redirect({
-          to: '/sign-in',
-          search: { redirect: location.href },
-        })
-      }
-    }
+
+    throw redirect({
+      to: '/market/$modelId',
+      params: { modelId },
+      search: location.search,
+    })
   },
-  component: ModelDetails,
 })

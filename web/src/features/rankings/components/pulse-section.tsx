@@ -85,8 +85,12 @@ function PulseCard(props: {
   children: React.ReactNode
 }) {
   return (
-    <div className='bg-card overflow-hidden rounded-lg border'>
-      <header className='border-b px-4 py-3'>
+    // 排行榜卡片统一表面：与相邻图表卡同 token，两档偏好下一起变。
+    <div
+      data-slot='rankings-card'
+      className='bg-surface-1 border-hairline rounded-card flex min-w-0 flex-col overflow-hidden border'
+    >
+      <header className='border-hairline border-b px-4 py-3'>
         <h3 className='text-foreground inline-flex items-center gap-2 text-sm font-semibold'>
           {props.icon}
           {props.title}

@@ -428,8 +428,8 @@ For commercial licensing, please contact support@quantumnous.com
  *     cards/borders rather than tinting them with the clay accent).
  *   - `simple-large`: keeps intentionally neutral, high-contrast surfaces. */
 [data-theme-preset]:not([data-theme-preset='default']):not(
-  [data-theme-preset='anthropic']
-):not([data-theme-preset='simple-large']) {
+    [data-theme-preset='anthropic']
+  ):not([data-theme-preset='simple-large']) {
   --card: color-mix(in oklch, var(--primary) 3%, var(--background));
   --popover: color-mix(in oklch, var(--primary) 5%, var(--background));
   --muted: color-mix(in oklch, var(--primary) 7%, var(--background));
@@ -741,4 +741,879 @@ For commercial licensing, please contact support@quantumnous.com
     margin-inline: auto;
     width: 100%;
   }
+}
+
+/* ── Planetarium flavors (family × flavor) ────────────────────────────────
+ * Twelve palettes: four families × light/dark, authored for the Planetarium
+ * 星枢 brand. The flavor owns its appearance, so these blocks are the
+ * authority for tokens; `html.dark` remains only as a compatibility class for
+ * upstream components. Selectors sit on <html> because the first-paint script
+ * sets the attributes there before <body> exists (the provider mirrors the
+ * same attributes on <body>).
+ *
+ * Palette credit (values only, recoloured for this fork):
+ * - Catppuccin — https://github.com/catppuccin/catppuccin (MIT)
+ * - Tokyo Night — https://github.com/folke/tokyonight.nvim (Apache-2.0)
+ * The legacy upstream preset blocks above are kept untouched as a fallback and
+ * are no longer reachable from any selector.
+ *
+ * ── Chart series palette (8 slots per flavor) ──────────────────────────────
+ * Every block below declares `--chart-1…8` as plain hex: `lib/colors.ts` hands
+ * these strings straight to VChart, and `scripts/check-theme-flavors.mjs`
+ * measures them, so `oklch()`/`color-mix()` would not survive the trip. The
+ * contract — locked by that script and by
+ * `src/lib/__tests__/chart-palette.test.ts` — is:
+ *  - `--chart-1` is byte-identical to the flavor's `--primary`;
+ *  - `--chart-2` stays equal to the flavor's third preview swatch
+ *    (`THEME_FLAVORS[…].swatches[2]`), so the picker preview and the first two
+ *    series keep agreeing;
+ *  - all eight clear 3:1 against the card face `--surface-1` (WCAG 1.4.11 for
+ *    non-text graphics), in both appearances;
+ *  - consecutive slots (1→2 … 7→8) stay ≥ 20 ΔE76 apart, so two adjacent
+ *    series never read as the same line.
+ * Slots 1–5 are the palette's own accents. Slots 6–8 extend the series with
+ * the same family's red/gold/teal accents (destructive/warning/info/success),
+ * deepened or lightened to fit the flavor temperature — no hue the family does
+ * not own. Values marked "hand-tuned" are derived by hand rather than copied
+ * from a token, because the token itself misses one of the rules above. */
+
+/* Planetarium · day — cream paper with rose ink (design §2: 6% title darkening) */
+html[data-theme-flavor='planetarium-day'] {
+  color-scheme: light;
+  --background: #f6f3ec;
+  --foreground: #191c24;
+  --card: #ffffff;
+  --card-foreground: #191c24;
+  --popover: #ffffff;
+  --popover-foreground: #191c24;
+  --primary: #c23a7c;
+  --primary-foreground: #ffffff;
+  --secondary: #ede7f1;
+  --secondary-foreground: #191c24;
+  --muted: #f0ede7;
+  --muted-foreground: #5f6472;
+  --accent: #f6e9f0;
+  --accent-foreground: #191c24;
+  --destructive: #c0392b;
+  --destructive-foreground: #ffffff;
+  --success: #2f8f5b;
+  --success-foreground: #ffffff;
+  --warning: #a8661a;
+  --warning-foreground: #ffffff;
+  --info: #2b6cb0;
+  --info-foreground: #ffffff;
+  --border: #e4e0d6;
+  --input: #e4e0d6;
+  --ring: #c23a7c;
+  --chart-1: #c23a7c;
+  --chart-2: #3b6fd4;
+  --chart-3: #7b5cd6;
+  --chart-4: #2f8f5b;
+  --chart-5: #a8661a;
+  /* 6–8: crimson (destructive), olive (green × warning) and a muted slate blue
+   * (info pulled toward the paper neutrals) — keeps the cream/rose palette warm
+   * without losing a cool anchor for charts with many series. */
+  --chart-6: #b8332b;
+  --chart-7: #7d8f2a;
+  --chart-8: #4a6f8a;
+  --overview-accent-1: #c23a7c;
+  --overview-accent-2: #3b6fd4;
+  --overview-accent-3: #7b5cd6;
+  --sidebar: color-mix(in oklab, var(--foreground) 2%, var(--background));
+  --sidebar-foreground: #191c24;
+  --sidebar-primary: #c23a7c;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f6e9f0;
+  --sidebar-accent-foreground: #c23a7c;
+  --sidebar-border: #e4e0d6;
+  --sidebar-ring: #c23a7c;
+  --title-ink-1: color-mix(in oklab, var(--primary) 94%, #000 6%);
+  --title-ink-2: color-mix(in oklab, var(--chart-2) 94%, #000 6%);
+  --title-ink-3: color-mix(in oklab, var(--chart-3) 94%, #000 6%);
+  --title-ink-fg: color-mix(in oklab, var(--foreground) 94%, #000 6%);
+  /* Planetarium surface stack — explicit warm-paper values, all opaque. The
+   * night flavor mirrors this list with deep-space values; the other eight
+   * flavors derive theirs from their own palette further down. */
+  --surface-1: #ffffff;
+  --surface-2: #fbf9f4;
+  --surface-3: #f0ede7;
+  --hairline: #e8e3d8;
+  --hairline-strong: #d8d1c2;
+  --card-wash: #fbeef5;
+  --on-rose: #ffffff;
+  --ambient-a: color-mix(in oklab, var(--chart-2) 10%, transparent);
+  --ambient-b: color-mix(in oklab, var(--primary) 8%, transparent);
+  --star-tint: #c23a7c;
+  --star-opacity: 0.52;
+  --glow-a: color-mix(in oklab, var(--primary) 16%, transparent);
+}
+
+/* Planetarium · night — deep space with rose light */
+html[data-theme-flavor='planetarium-night'] {
+  color-scheme: dark;
+  --background: #0b0f1a;
+  --foreground: #e9ecf5;
+  --card: #121a29;
+  --card-foreground: #e9ecf5;
+  --popover: #162033;
+  --popover-foreground: #e9ecf5;
+  --primary: #f4a7c7;
+  --primary-foreground: #0b0f1a;
+  --secondary: #1c2740;
+  --secondary-foreground: #e9ecf5;
+  --muted: #1a2233;
+  --muted-foreground: #8e97ad;
+  --accent: #22304a;
+  --accent-foreground: #e9ecf5;
+  --destructive: #ff7a93;
+  --destructive-foreground: #0b0f1a;
+  --success: #71e2b0;
+  --success-foreground: #0b0f1a;
+  --warning: #f6c177;
+  --warning-foreground: #0b0f1a;
+  --info: #8fc7ff;
+  --info-foreground: #0b0f1a;
+  --border: #26324a;
+  --input: #2c3a55;
+  --ring: #f4a7c7;
+  --chart-1: #f4a7c7;
+  --chart-2: #8fc7ff;
+  --chart-3: #b9a7ff;
+  --chart-4: #71e2b0;
+  --chart-5: #f6c177;
+  /* 6–8: coral, lime and aqua readings of the same brand accents — the rose and
+   * gold slots cap the warm side, these three fill the gap between them. */
+  --chart-6: #ff7a93;
+  --chart-7: #b8e986;
+  --chart-8: #5ad8e0;
+  --overview-accent-1: #f4a7c7;
+  --overview-accent-2: #8fc7ff;
+  --overview-accent-3: #b9a7ff;
+  --sidebar: color-mix(in oklab, var(--foreground) 4%, var(--background));
+  --sidebar-foreground: #e9ecf5;
+  --sidebar-primary: #f4a7c7;
+  --sidebar-primary-foreground: #0b0f1a;
+  --sidebar-accent: #22304a;
+  --sidebar-accent-foreground: #f4a7c7;
+  --sidebar-border: #26324a;
+  --sidebar-ring: #f4a7c7;
+  /* Planetarium night surface stack — deep space, never pure black, all
+   * opaque, each step lifted above the previous one. */
+  --surface-1: #121a29;
+  --surface-2: #162033;
+  --surface-3: #1a2439;
+  --hairline: #222d44;
+  --hairline-strong: #33405c;
+  --card-wash: #1e2436;
+  --on-rose: #0b0f1a;
+  --ambient-a: color-mix(in oklab, var(--chart-2) 12%, transparent);
+  --ambient-b: color-mix(in oklab, var(--primary) 10%, transparent);
+  --star-tint: #f4a7c7;
+  --star-opacity: 1;
+  --glow-a: color-mix(in oklab, var(--primary) 18%, transparent);
+}
+
+/* Catppuccin Latte — background=base, card=surface0, border=surface1 */
+html[data-theme-flavor='latte'] {
+  color-scheme: light;
+  --background: #eff1f5;
+  --foreground: #4c4f69;
+  --card: #ccd0da;
+  --card-foreground: #4c4f69;
+  --popover: #e6e9ef;
+  --popover-foreground: #4c4f69;
+  --primary: #8839ef;
+  --primary-foreground: #ffffff;
+  --secondary: #ccd0da;
+  --secondary-foreground: #4c4f69;
+  --muted: #e6e9ef;
+  --muted-foreground: #52566b;
+  --accent: color-mix(in oklab, #ea76cb 24%, #eff1f5);
+  --accent-foreground: #4c4f69;
+  --destructive: #d20f39;
+  --destructive-foreground: #ffffff;
+  --success: #40a02b;
+  --success-foreground: #ffffff;
+  --warning: #df8e1d;
+  --warning-foreground: #11111b;
+  --info: #04a5e5;
+  --info-foreground: #11111b;
+  --border: #bcc0cc;
+  --input: #bcc0cc;
+  --ring: #8839ef;
+  --chart-1: #8839ef;
+  --chart-2: #1e66f5;
+  /* 3–5 keep the Catppuccin teal/green/peach hues but one step deeper: the raw
+   * #179299 / #40a02b / #fe640b measure 2.43 / 2.17 / 1.93 against the grey
+   * card `#ccd0da` (surface0), i.e. below the 3:1 non-text minimum. */
+  --chart-3: #0e7378;
+  --chart-4: #2f7a20;
+  --chart-5: #b5470a;
+  /* 6–8: pink, red and yellow, hand-tuned to the same card face. */
+  --chart-6: #b32a86;
+  --chart-7: #d20f39;
+  --chart-8: #8a5f12;
+  --overview-accent-1: #8839ef;
+  --overview-accent-2: #1e66f5;
+  --overview-accent-3: #0e7378;
+  --sidebar: color-mix(in oklab, var(--foreground) 2%, var(--background));
+  --sidebar-foreground: #4c4f69;
+  --sidebar-primary: #8839ef;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: color-mix(in oklab, #8839ef 10%, #eff1f5);
+  --sidebar-accent-foreground: #8839ef;
+  --sidebar-border: #bcc0cc;
+  --sidebar-ring: #8839ef;
+}
+
+/* Catppuccin Frappé */
+html[data-theme-flavor='frappe'] {
+  color-scheme: dark;
+  --background: #303446;
+  --foreground: #c6d0f5;
+  --card: #414559;
+  --card-foreground: #c6d0f5;
+  --popover: #51576d;
+  --popover-foreground: #c6d0f5;
+  --primary: #ca9ee6;
+  --primary-foreground: #232634;
+  --secondary: #414559;
+  --secondary-foreground: #c6d0f5;
+  --muted: #292c3c;
+  --muted-foreground: #b5bfe2;
+  --accent: color-mix(in oklab, #f4b8e4 20%, #303446);
+  --accent-foreground: #c6d0f5;
+  --destructive: #e78284;
+  --destructive-foreground: #232634;
+  --success: #a6d189;
+  --success-foreground: #232634;
+  --warning: #e5c890;
+  --warning-foreground: #232634;
+  --info: #99d1db;
+  --info-foreground: #232634;
+  --border: #51576d;
+  --input: #51576d;
+  --ring: #ca9ee6;
+  --chart-1: #ca9ee6;
+  --chart-2: #8caaee;
+  --chart-3: #81c8be;
+  --chart-4: #a6d189;
+  --chart-5: #ef9f76;
+  /* 6–8: pink, red and yellow accents (the pink sits one step off the mauve
+   * primary so slots 1 and 6 never look like the same series). */
+  --chart-6: #f2b0cf;
+  --chart-7: #e78284;
+  --chart-8: #e5c890;
+  --overview-accent-1: #ca9ee6;
+  --overview-accent-2: #8caaee;
+  --overview-accent-3: #81c8be;
+  --sidebar: color-mix(in oklab, var(--foreground) 4%, var(--background));
+  --sidebar-foreground: #c6d0f5;
+  --sidebar-primary: #ca9ee6;
+  --sidebar-primary-foreground: #232634;
+  --sidebar-accent: color-mix(in oklab, #ca9ee6 18%, #303446);
+  --sidebar-accent-foreground: #ca9ee6;
+  --sidebar-border: #51576d;
+  --sidebar-ring: #ca9ee6;
+}
+
+/* Catppuccin Macchiato */
+html[data-theme-flavor='macchiato'] {
+  color-scheme: dark;
+  --background: #24273a;
+  --foreground: #cad3f5;
+  --card: #363a4f;
+  --card-foreground: #cad3f5;
+  --popover: #494d64;
+  --popover-foreground: #cad3f5;
+  --primary: #c6a0f6;
+  --primary-foreground: #181926;
+  --secondary: #363a4f;
+  --secondary-foreground: #cad3f5;
+  --muted: #1e2030;
+  --muted-foreground: #b8c0e0;
+  --accent: color-mix(in oklab, #f5bde6 20%, #24273a);
+  --accent-foreground: #cad3f5;
+  --destructive: #ed8796;
+  --destructive-foreground: #181926;
+  --success: #a6da95;
+  --success-foreground: #181926;
+  --warning: #eed49f;
+  --warning-foreground: #181926;
+  --info: #91d7e3;
+  --info-foreground: #181926;
+  --border: #494d64;
+  --input: #494d64;
+  --ring: #c6a0f6;
+  --chart-1: #c6a0f6;
+  --chart-2: #8aadf4;
+  --chart-3: #8bd5ca;
+  --chart-4: #a6da95;
+  --chart-5: #f5a97f;
+  /* 6–8: pink, red and yellow accents. */
+  --chart-6: #f5bde6;
+  --chart-7: #ed8796;
+  --chart-8: #eed49f;
+  --overview-accent-1: #c6a0f6;
+  --overview-accent-2: #8aadf4;
+  --overview-accent-3: #8bd5ca;
+  --sidebar: color-mix(in oklab, var(--foreground) 4%, var(--background));
+  --sidebar-foreground: #cad3f5;
+  --sidebar-primary: #c6a0f6;
+  --sidebar-primary-foreground: #181926;
+  --sidebar-accent: color-mix(in oklab, #c6a0f6 18%, #24273a);
+  --sidebar-accent-foreground: #c6a0f6;
+  --sidebar-border: #494d64;
+  --sidebar-ring: #c6a0f6;
+}
+
+/* Catppuccin Mocha */
+html[data-theme-flavor='mocha'] {
+  color-scheme: dark;
+  --background: #1e1e2e;
+  --foreground: #cdd6f4;
+  --card: #313244;
+  --card-foreground: #cdd6f4;
+  --popover: #45475a;
+  --popover-foreground: #cdd6f4;
+  --primary: #cba6f7;
+  --primary-foreground: #11111b;
+  --secondary: #313244;
+  --secondary-foreground: #cdd6f4;
+  --muted: #181825;
+  --muted-foreground: #bac2de;
+  --accent: color-mix(in oklab, #f5c2e7 20%, #1e1e2e);
+  --accent-foreground: #cdd6f4;
+  --destructive: #f38ba8;
+  --destructive-foreground: #11111b;
+  --success: #a6e3a1;
+  --success-foreground: #11111b;
+  --warning: #f9e2af;
+  --warning-foreground: #11111b;
+  --info: #89dceb;
+  --info-foreground: #11111b;
+  --border: #45475a;
+  --input: #45475a;
+  --ring: #cba6f7;
+  --chart-1: #cba6f7;
+  --chart-2: #89b4fa;
+  --chart-3: #94e2d5;
+  --chart-4: #a6e3a1;
+  --chart-5: #fab387;
+  /* 6–8: pink, red and yellow accents. */
+  --chart-6: #f5c2e7;
+  --chart-7: #f38ba8;
+  --chart-8: #f9e2af;
+  --overview-accent-1: #cba6f7;
+  --overview-accent-2: #89b4fa;
+  --overview-accent-3: #94e2d5;
+  --sidebar: color-mix(in oklab, var(--foreground) 4%, var(--background));
+  --sidebar-foreground: #cdd6f4;
+  --sidebar-primary: #cba6f7;
+  --sidebar-primary-foreground: #11111b;
+  --sidebar-accent: color-mix(in oklab, #cba6f7 18%, #1e1e2e);
+  --sidebar-accent-foreground: #cba6f7;
+  --sidebar-border: #45475a;
+  --sidebar-ring: #cba6f7;
+}
+
+/* Tokyo Night Day — background=bg, card=bg_highlight, border=fg_gutter */
+html[data-theme-flavor='day'] {
+  color-scheme: light;
+  --background: #e1e2e7;
+  --foreground: #3159b2;
+  --card: #eef0f5;
+  --card-foreground: #3159b2;
+  --popover: #f2f3f7;
+  --popover-foreground: #3159b2;
+  --primary: #8a45e8;
+  --primary-foreground: #ffffff;
+  --secondary: #d6d9e6;
+  --secondary-foreground: #3159b2;
+  --muted: #d9dbe4;
+  --muted-foreground: #47568c;
+  --accent: color-mix(in oklab, #2e7de9 14%, #e1e2e7);
+  --accent-foreground: #3159b2;
+  --destructive: #d81b52;
+  --destructive-foreground: #ffffff;
+  --success: #587539;
+  --success-foreground: #ffffff;
+  --warning: #8c6c3e;
+  --warning-foreground: #ffffff;
+  --info: #007197;
+  --info-foreground: #ffffff;
+  --border: #c4c8da;
+  --input: #c4c8da;
+  --ring: #8a45e8;
+  --chart-1: #8a45e8;
+  --chart-2: #2e7de9;
+  --chart-3: #007197;
+  --chart-4: #587539;
+  --chart-5: #b15c00;
+  /* 6–8: Tokyo Night red, magenta and olive-gold; the blue/purple/cyan slots
+   * above leave the warm half of the wheel to these three. */
+  --chart-6: #d81b52;
+  --chart-7: #9854b2;
+  --chart-8: #8c6c3e;
+  --overview-accent-1: #8a45e8;
+  --overview-accent-2: #2e7de9;
+  --overview-accent-3: #007197;
+  --sidebar: color-mix(in oklab, var(--foreground) 2%, var(--background));
+  --sidebar-foreground: #3159b2;
+  --sidebar-primary: #8a45e8;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: color-mix(in oklab, #8a45e8 10%, #e1e2e7);
+  --sidebar-accent-foreground: #8a45e8;
+  --sidebar-border: #c4c8da;
+  --sidebar-ring: #8a45e8;
+}
+
+/* Tokyo Night Storm */
+html[data-theme-flavor='storm'] {
+  color-scheme: dark;
+  --background: #24283b;
+  --foreground: #c0caf5;
+  --card: #292e42;
+  --card-foreground: #c0caf5;
+  --popover: #343b58;
+  --popover-foreground: #c0caf5;
+  --primary: #bb9af7;
+  --primary-foreground: #1a1b26;
+  --secondary: #343b58;
+  --secondary-foreground: #c0caf5;
+  --muted: #1f2335;
+  --muted-foreground: #9aa5ce;
+  --accent: color-mix(in oklab, #7aa2f7 20%, #24283b);
+  --accent-foreground: #c0caf5;
+  --destructive: #f7768e;
+  --destructive-foreground: #1a1b26;
+  --success: #9ece6a;
+  --success-foreground: #1a1b26;
+  --warning: #e0af68;
+  --warning-foreground: #1a1b26;
+  --info: #7dcfff;
+  --info-foreground: #1a1b26;
+  --border: #3b4261;
+  --input: #3b4261;
+  --ring: #bb9af7;
+  --chart-1: #bb9af7;
+  --chart-2: #7aa2f7;
+  --chart-3: #7dcfff;
+  --chart-4: #9ece6a;
+  --chart-5: #ff9e64;
+  /* 6–8: red, gold and aqua accents (the aqua sits a full hue step off the
+   * cyan of slot 3, so a pie never shows two identical-looking blues). */
+  --chart-6: #f7768e;
+  --chart-7: #e0af68;
+  --chart-8: #73daca;
+  --overview-accent-1: #bb9af7;
+  --overview-accent-2: #7aa2f7;
+  --overview-accent-3: #7dcfff;
+  --sidebar: color-mix(in oklab, var(--foreground) 4%, var(--background));
+  --sidebar-foreground: #c0caf5;
+  --sidebar-primary: #bb9af7;
+  --sidebar-primary-foreground: #1a1b26;
+  --sidebar-accent: color-mix(in oklab, #bb9af7 18%, #24283b);
+  --sidebar-accent-foreground: #bb9af7;
+  --sidebar-border: #3b4261;
+  --sidebar-ring: #bb9af7;
+}
+
+/* Tokyo Night Night */
+html[data-theme-flavor='night'] {
+  color-scheme: dark;
+  --background: #1a1b26;
+  --foreground: #c0caf5;
+  --card: #1f2335;
+  --card-foreground: #c0caf5;
+  --popover: #292e42;
+  --popover-foreground: #c0caf5;
+  --primary: #bb9af7;
+  --primary-foreground: #1a1b26;
+  --secondary: #292e42;
+  --secondary-foreground: #c0caf5;
+  --muted: #16161e;
+  --muted-foreground: #8b94c4;
+  --accent: color-mix(in oklab, #7aa2f7 20%, #1a1b26);
+  --accent-foreground: #c0caf5;
+  --destructive: #f7768e;
+  --destructive-foreground: #1a1b26;
+  --success: #9ece6a;
+  --success-foreground: #1a1b26;
+  --warning: #e0af68;
+  --warning-foreground: #1a1b26;
+  --info: #7dcfff;
+  --info-foreground: #1a1b26;
+  --border: #3b4261;
+  --input: #3b4261;
+  --ring: #bb9af7;
+  --chart-1: #bb9af7;
+  --chart-2: #7aa2f7;
+  --chart-3: #7dcfff;
+  --chart-4: #9ece6a;
+  --chart-5: #ff9e64;
+  /* 6–8: red, gold and aqua accents (the aqua sits a full hue step off the
+   * cyan of slot 3, so a pie never shows two identical-looking blues). */
+  --chart-6: #f7768e;
+  --chart-7: #e0af68;
+  --chart-8: #73daca;
+  --overview-accent-1: #bb9af7;
+  --overview-accent-2: #7aa2f7;
+  --overview-accent-3: #7dcfff;
+  --sidebar: color-mix(in oklab, var(--foreground) 4%, var(--background));
+  --sidebar-foreground: #c0caf5;
+  --sidebar-primary: #bb9af7;
+  --sidebar-primary-foreground: #1a1b26;
+  --sidebar-accent: color-mix(in oklab, #bb9af7 18%, #1a1b26);
+  --sidebar-accent-foreground: #bb9af7;
+  --sidebar-border: #3b4261;
+  --sidebar-ring: #bb9af7;
+}
+
+/* Tokyo Night Moon */
+html[data-theme-flavor='moon'] {
+  color-scheme: dark;
+  --background: #222436;
+  --foreground: #c8d3f5;
+  --card: #2f334d;
+  --card-foreground: #c8d3f5;
+  --popover: #3b4261;
+  --popover-foreground: #c8d3f5;
+  --primary: #c099ff;
+  --primary-foreground: #1e2030;
+  --secondary: #2f334d;
+  --secondary-foreground: #c8d3f5;
+  --muted: #1e2030;
+  --muted-foreground: #b0bce8;
+  --accent: color-mix(in oklab, #82aaff 20%, #222436);
+  --accent-foreground: #c8d3f5;
+  --destructive: #ff757f;
+  --destructive-foreground: #1e2030;
+  --success: #c3e88d;
+  --success-foreground: #1e2030;
+  --warning: #ffc777;
+  --warning-foreground: #1e2030;
+  --info: #86e1fc;
+  --info-foreground: #1e2030;
+  --border: #444a73;
+  --input: #444a73;
+  --ring: #c099ff;
+  --chart-1: #c099ff;
+  --chart-2: #82aaff;
+  --chart-3: #86e1fc;
+  --chart-4: #c3e88d;
+  --chart-5: #ff966c;
+  /* 6–8: red, gold and aqua accents; the aqua is hand-tuned deeper than the
+   * cyan of slot 3 so the two cool slots stay apart on the moon card. */
+  --chart-6: #ff757f;
+  --chart-7: #ffc777;
+  --chart-8: #5fd0bf;
+  --overview-accent-1: #c099ff;
+  --overview-accent-2: #82aaff;
+  --overview-accent-3: #86e1fc;
+  --sidebar: color-mix(in oklab, var(--foreground) 4%, var(--background));
+  --sidebar-foreground: #c8d3f5;
+  --sidebar-primary: #c099ff;
+  --sidebar-primary-foreground: #1e2030;
+  --sidebar-accent: color-mix(in oklab, #c099ff 18%, #222436);
+  --sidebar-accent-foreground: #c099ff;
+  --sidebar-border: #444a73;
+  --sidebar-ring: #c099ff;
+}
+
+/* ── Derived surface tokens for the eight non-Planetarium flavors ──────────
+ * Catppuccin (latte/frappe/macchiato/mocha) and Tokyo Night
+ * (day/storm/night/moon) keep every original palette value untouched: the
+ * surface stack is derived only from `--card`, `--background`, `--border`,
+ * `--primary` and `--primary-foreground`, so switching flavor still changes
+ * nothing but the layers this fork adds. Every value is a mix of two opaque
+ * colors (or a token that already is one), therefore opaque — a card face can
+ * never let the ambient canvas glow through.
+ *
+ * The group sits after the ten flavor blocks on purpose: it must not override
+ * the explicit `planetarium-*` values above. */
+html[data-theme-flavor='latte'],
+html[data-theme-flavor='frappe'],
+html[data-theme-flavor='macchiato'],
+html[data-theme-flavor='mocha'],
+html[data-theme-flavor='day'],
+html[data-theme-flavor='storm'],
+html[data-theme-flavor='night'],
+html[data-theme-flavor='moon'] {
+  --surface-1: var(--card);
+  --surface-2: color-mix(in oklab, var(--card) 76%, var(--background));
+  --surface-3: color-mix(in oklab, var(--card) 70%, var(--border));
+  --hairline: var(--border);
+  --hairline-strong: color-mix(in oklab, var(--border) 72%, var(--primary));
+  --card-wash: color-mix(in oklab, var(--primary) 8%, var(--card));
+  --on-rose: var(--primary-foreground);
+  --ambient-a: color-mix(in oklab, var(--chart-2) 10%, transparent);
+  --ambient-b: color-mix(in oklab, var(--primary) 8%, transparent);
+  --star-tint: var(--primary);
+  --star-opacity: 0.52;
+  --glow-a: color-mix(in oklab, var(--primary) 16%, transparent);
+}
+
+/* The six dark non-Planetarium flavors keep a bright star field: night surfaces
+ * are already dark, so the dust layer must not be dimmed any further. */
+html[data-theme-flavor='frappe'],
+html[data-theme-flavor='macchiato'],
+html[data-theme-flavor='mocha'],
+html[data-theme-flavor='storm'],
+html[data-theme-flavor='night'],
+html[data-theme-flavor='moon'] {
+  --star-opacity: 1;
+}
+
+/* ── Light mode title-gradient tuning (design §2) ─────────────────────────
+ * Light canvases need the gradient inks mixed with black so the heading keeps
+ * ≥ 4.20:1 contrast on cream/paper: 8% for Catppuccin Latte and Tokyo Night
+ * Day, 6% for Planetarium day (its rose has more headroom, so it stays rosier).
+ * Dark flavors keep the `:root` defaults (= the palette colours). */
+html[data-theme-flavor='planetarium-day'],
+html[data-theme-flavor='latte'],
+html[data-theme-flavor='day'] {
+  --title-mix-2: 60%;
+  --title-mix-3: 72%;
+}
+
+html[data-theme-flavor='latte'],
+html[data-theme-flavor='day'] {
+  --title-ink-1: color-mix(in oklab, var(--primary) 92%, #000 8%);
+  --title-ink-2: color-mix(in oklab, var(--chart-2) 92%, #000 8%);
+  --title-ink-3: color-mix(in oklab, var(--chart-3) 92%, #000 8%);
+  --title-ink-fg: color-mix(in oklab, var(--foreground) 92%, #000 8%);
+}
+
+/* ── Status ink tokens ───────────────────────────────────────────────────
+ * Readable companions of the status colours: a badge paints a 12% tint of its
+ * role and then this ink on top, so the pair clears 4.5:1 for a 10–11px
+ * caption in every flavor. The raw role colours alone range from 1.58:1
+ * (latte warning) to 4.60:1 on the light palettes, which is why day and latte
+ * used to fail the audit. Each value is the smallest mix toward black (light
+ * flavors) or white (dark flavors) that clears ≥ 5:1 on its own tint, so the
+ * badge stays recognisable instead of collapsing to near-black.
+ *
+ * Consumed as `text-success-ink` etc. (mapped in `theme.css`); the tokens are
+ * declared per flavor so a future palette can retune just these four lines. */
+html[data-theme-flavor='planetarium-day'] {
+  --success-ink: color-mix(in oklab, var(--success) 83%, #000);
+  --destructive-ink: color-mix(in oklab, var(--destructive) 93%, #000);
+  --warning-ink: color-mix(in oklab, var(--warning) 87%, #000);
+  --info-ink: color-mix(in oklab, var(--info) 94%, #000);
+}
+
+/* Night paper is dark already; the raw status colours stay as they are. */
+html[data-theme-flavor='planetarium-night'] {
+  --success-ink: var(--success);
+  --destructive-ink: var(--destructive);
+  --warning-ink: var(--warning);
+  --info-ink: var(--info);
+}
+
+/* Latte's card is mid grey (#ccd0da), so its inks need the deepest mix. */
+html[data-theme-flavor='latte'] {
+  --success-ink: color-mix(in oklab, var(--success) 63%, #000);
+  --destructive-ink: color-mix(in oklab, var(--destructive) 73%, #000);
+  --warning-ink: color-mix(in oklab, var(--warning) 58%, #000);
+  --info-ink: color-mix(in oklab, var(--info) 59%, #000);
+}
+
+html[data-theme-flavor='frappe'] {
+  --success-ink: color-mix(in oklab, var(--success) 66%, #fff);
+  --destructive-ink: color-mix(in oklab, var(--destructive) 47%, #fff);
+  --warning-ink: color-mix(in oklab, var(--warning) 72%, #fff);
+  --info-ink: color-mix(in oklab, var(--info) 68%, #fff);
+}
+
+html[data-theme-flavor='macchiato'] {
+  --success-ink: var(--success);
+  --destructive-ink: color-mix(in oklab, var(--destructive) 66%, #fff);
+  --warning-ink: var(--warning);
+  --info-ink: var(--info);
+}
+
+html[data-theme-flavor='mocha'] {
+  --success-ink: var(--success);
+  --destructive-ink: color-mix(in oklab, var(--destructive) 81%, #fff);
+  --warning-ink: var(--warning);
+  --info-ink: var(--info);
+}
+
+/* Tokyo Night Day sits on a bright grey canvas; darken like the other light
+ * flavors even though its accent is blue. */
+html[data-theme-flavor='day'] {
+  --success-ink: color-mix(in oklab, var(--success) 87%, #000);
+  --destructive-ink: color-mix(in oklab, var(--destructive) 84%, #000);
+  --warning-ink: color-mix(in oklab, var(--warning) 85%, #000);
+  --info-ink: color-mix(in oklab, var(--info) 89%, #000);
+}
+
+html[data-theme-flavor='storm'] {
+  --success-ink: var(--success);
+  --destructive-ink: color-mix(in oklab, var(--destructive) 80%, #fff);
+  --warning-ink: var(--warning);
+  --info-ink: var(--info);
+}
+
+html[data-theme-flavor='night'] {
+  --success-ink: var(--success);
+  --destructive-ink: color-mix(in oklab, var(--destructive) 93%, #fff);
+  --warning-ink: var(--warning);
+  --info-ink: var(--info);
+}
+
+html[data-theme-flavor='moon'] {
+  --success-ink: var(--success);
+  --destructive-ink: color-mix(in oklab, var(--destructive) 72%, #fff);
+  --warning-ink: var(--warning);
+  --info-ink: var(--info);
+}
+
+/* ── Terracotta · day — warm paper with clay ink (reference console `claude` light palette,
+ * re-derived so every text pair clears AA). The warm neutral surface stack is
+ * authored explicitly (like the two Planetarium flavors) instead of joining the
+ * derived group below; `--primary` is a fill/border colour whose text uses the
+ * darkened `--title-ink-*` values. */
+html[data-theme-flavor='terracotta-day'] {
+  color-scheme: light;
+  --background: #efeeec;
+  --foreground: #23201d;
+  --card: #f7f6f4;
+  --card-foreground: #23201d;
+  --popover: #fbfaf8;
+  --popover-foreground: #23201d;
+  --primary: #9c4f26;
+  --primary-foreground: #ffffff;
+  --secondary: #e8e6e1;
+  --secondary-foreground: #23201d;
+  --muted: #efeeec;
+  --muted-foreground: #5c564f;
+  --accent: #ece4db;
+  --accent-foreground: #23201d;
+  --destructive: #b3442c;
+  --destructive-foreground: #ffffff;
+  --success: #2d6a4f;
+  --success-foreground: #ffffff;
+  --warning: #8a6414;
+  --warning-foreground: #ffffff;
+  --info: #7a5a1f;
+  --info-foreground: #ffffff;
+  --border: #ded9d2;
+  --input: #ded9d2;
+  --ring: #9c4f26;
+  --chart-1: #9c4f26;
+  --chart-2: #6d4b8f;
+  --chart-3: #8a6a24;
+  --chart-4: #2d6a4f;
+  --chart-5: #a8446a;
+  /* 6–8: dusty blue, olive and petrol — cool anchors that keep the clay
+   * palette readable once a chart draws more than five series. */
+  --chart-6: #4a6f8a;
+  --chart-7: #667f2a;
+  --chart-8: #3f8a8a;
+  --overview-accent-1: #9c4f26;
+  --overview-accent-2: #6d4b8f;
+  --overview-accent-3: #8a6a24;
+  --sidebar: #f7f6f4;
+  --sidebar-foreground: #23201d;
+  --sidebar-primary: #9c4f26;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ece4db;
+  --sidebar-accent-foreground: #8a4720;
+  --sidebar-border: #ded9d2;
+  --sidebar-ring: #9c4f26;
+  --title-ink-1: #8f4822;
+  --title-ink-2: #644483;
+  --title-ink-3: #7f6120;
+  --title-ink-fg: #1f1d1a;
+  --surface-1: #f7f6f4;
+  --surface-2: #eae8e4;
+  --surface-3: #e2ded9;
+  --hairline: #ded9d2;
+  --hairline-strong: #cbc4ba;
+  --card-wash: #f4ece2;
+  --on-rose: #ffffff;
+  --ambient-a: color-mix(in oklab, var(--chart-2) 9%, transparent);
+  --ambient-b: color-mix(in oklab, var(--primary) 8%, transparent);
+  --star-tint: #9c4f26;
+  --star-opacity: 0.42;
+  --glow-a: color-mix(in oklab, var(--primary) 14%, transparent);
+  --logo-accent: #a8844e;
+  --success-ink: #2c694e;
+  --destructive-ink: #a23d27;
+  --warning-ink: #7b5911;
+  --info-ink: #6b4e18;
+}
+
+/* ── Terracotta · night — warm charcoal with clay and champagne gold. */
+html[data-theme-flavor='terracotta-night'] {
+  color-scheme: dark;
+  --background: #1b1a18;
+  --foreground: #cfcabc;
+  --card: #2b2a27;
+  --card-foreground: #cfcabc;
+  --popover: #312f2c;
+  --popover-foreground: #cfcabc;
+  --primary: #e0896a;
+  --primary-foreground: #1e130e;
+  --secondary: #333230;
+  --secondary-foreground: #cfcabc;
+  --muted: #262522;
+  --muted-foreground: #a9a396;
+  --accent: #34322e;
+  --accent-foreground: #f5f3ec;
+  --destructive: #e8836f;
+  --destructive-foreground: #1b1a18;
+  --success: #6fbf8f;
+  --success-foreground: #1b1a18;
+  --warning: #e0b06a;
+  --warning-foreground: #1b1a18;
+  --info: #d0a85c;
+  --info-foreground: #1b1a18;
+  --border: #3d3b37;
+  --input: #43413c;
+  --ring: #e0896a;
+  --chart-1: #e0896a;
+  --chart-2: #a78bfa;
+  --chart-3: #d0a85c;
+  --chart-4: #4fb783;
+  --chart-5: #e8739a;
+  /* 6–8: dusty blue, sage and muted teal — the cool anchors of the warm
+   * charcoal palette, lifted to read on the night card. */
+  --chart-6: #7d9ec4;
+  --chart-7: #9aa85c;
+  --chart-8: #5fb0a0;
+  --overview-accent-1: #e0896a;
+  --overview-accent-2: #a78bfa;
+  --overview-accent-3: #d0a85c;
+  --sidebar: #211f1d;
+  --sidebar-foreground: #cfcabc;
+  --sidebar-primary: #e0896a;
+  --sidebar-primary-foreground: #1e130e;
+  --sidebar-accent: #34322e;
+  --sidebar-accent-foreground: #e0896a;
+  --sidebar-border: #3d3b37;
+  --sidebar-ring: #e0896a;
+  --title-ink-1: #e0896a;
+  --title-ink-2: #a78bfa;
+  --title-ink-3: #d0a85c;
+  --title-ink-fg: #cfcabc;
+  --surface-1: #2b2a27;
+  --surface-2: #302f2b;
+  --surface-3: #35342f;
+  --hairline: #3d3b37;
+  --hairline-strong: #4d4a44;
+  --card-wash: #382e27;
+  --on-rose: #1b1a18;
+  --ambient-a: color-mix(in oklab, var(--chart-2) 10%, transparent);
+  --ambient-b: color-mix(in oklab, var(--primary) 10%, transparent);
+  --star-tint: #e0896a;
+  --star-opacity: 0.72;
+  --glow-a: color-mix(in oklab, var(--primary) 18%, transparent);
+  --logo-accent: #d4b98a;
+  --success-ink: #6fbf8f;
+  --destructive-ink: #ec917f;
+  --warning-ink: #e0b06a;
+  --info-ink: #d0a85c;
 }

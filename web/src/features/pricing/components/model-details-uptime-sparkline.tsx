@@ -25,14 +25,14 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import {
-  formatUptimePct,
-  getSuccessRateDotClass,
-  getSuccessRateTextClass,
-} from '@/features/performance-metrics/lib/format'
+import { formatUptimePct } from '@/features/performance-metrics/lib/format'
 import { cn } from '@/lib/utils'
 
 import { aggregateUptime, type UptimeDayPoint } from '../lib/mock-stats'
+import {
+  getSuccessRateInkDotClass,
+  getSuccessRateInkTextClass,
+} from '../lib/model-perf'
 
 // ---------------------------------------------------------------------------
 // Uptime sparkline
@@ -109,7 +109,7 @@ export function UptimeSparkline(props: UptimeSparklineProps) {
               <div
                 className={cn(
                   'w-full rounded-sm',
-                  getSuccessRateDotClass(day.uptime_pct),
+                  getSuccessRateInkDotClass(day.uptime_pct),
                   heightFor(day.uptime_pct)
                 )}
                 aria-hidden
@@ -131,7 +131,7 @@ export function UptimeSparkline(props: UptimeSparklineProps) {
         <span
           className={cn(
             'font-mono text-sm font-semibold tabular-nums',
-            getSuccessRateTextClass(overall)
+            getSuccessRateInkTextClass(overall)
           )}
         >
           {formatUptimePct(overall)}
@@ -177,7 +177,7 @@ export function UptimeStatusRow(props: {
   return (
     <div
       className={cn(
-        'border-border/60 bg-muted/30 flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2 sm:gap-4 sm:px-4',
+        'border-hairline bg-surface-2 flex flex-wrap items-center gap-3 rounded-xl border px-3 py-2 sm:gap-4 sm:px-4',
         props.className
       )}
     >

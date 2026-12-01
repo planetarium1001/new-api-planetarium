@@ -16,7 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-export { CTA } from './sections/cta'
+// 星枢 0.0.3：未渲染的 CTA 区块已删除（它仍带 `/pricing` 与「View Pricing」）。
+// 首页只渲染 Hero + Footer，其余 sections 保留给未来的多重排版分支。
 export { Features } from './sections/features'
 export { Hero } from './sections/hero'
 export { HowItWorks } from './sections/how-it-works'

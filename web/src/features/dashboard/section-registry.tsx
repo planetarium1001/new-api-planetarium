@@ -21,12 +21,17 @@ import type { TFunction } from 'i18next'
 import { createSectionRegistry } from '@/features/system-settings/utils/section-registry'
 
 /**
- * Dashboard page section definitions
+ * Dashboard page section definitions.
+ *
+ * `overview` is the workbench entry and its own sidebar destination, so it is
+ * not one of the tab values the page head switches between (see
+ * `components/section-tabs.tsx`). It keeps its registry entry so `/dashboard`
+ * still redirects to a declared section and page titles keep resolving.
  */
 const DASHBOARD_SECTIONS = [
   {
     id: 'overview',
-    titleKey: 'Overview',
+    titleKey: 'Workbench',
     build: () => null,
   },
   {
@@ -65,6 +70,7 @@ const dashboardRegistry = createSectionRegistry<
 export const DASHBOARD_SECTION_IDS = dashboardRegistry.sectionIds
 export const DASHBOARD_DEFAULT_SECTION = dashboardRegistry.defaultSection
 
+/** Section entries with their registry id attached. */
 export function getDashboardSectionNavItems(
   t: TFunction,
   options?: { isAdmin?: boolean }

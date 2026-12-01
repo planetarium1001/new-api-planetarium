@@ -16,15 +16,21 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { type ReactNode } from 'react'
+import type { LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useCardTilt } from '@/components/card-tilt'
+import { IconBadge, type IconBadgeTone } from '@/components/ui/icon-badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 
 interface PanelWrapperProps {
   title: ReactNode
   description?: ReactNode
+  /** Card-head icon plate (32×32) per the shared card anatomy. */
+  icon?: LucideIcon
+  iconTone?: IconBadgeTone
   loading?: boolean
   empty?: boolean
   emptyMessage?: string
@@ -38,78 +44,131 @@ interface PanelWrapperProps {
 function PanelHeader(props: {
   title: ReactNode
   description?: ReactNode
+  icon?: LucideIcon
+  iconTone?: IconBadgeTone
   actions?: ReactNode
 }) {
+  const Icon = props.icon
   const heading = (
-    <div className='flex flex-col gap-1'>
-      <div className='text-sm font-semibold'>{props.title}</div>
-      {props.description != null && (
-        <div className='text-muted-foreground text-xs'>{props.description}</div>
+    <div className='flex min-w-0 items-center gap-2.5'>
+      {Icon != null && (
+        <IconBadge tone={props.iconTone ?? 'primary'} size='md'>
+          <Icon />
+        </IconBadge>
       )}
+      <div className='flex min-w-0 flex-col gap-1'>
+        <div className='text-sm font-semibold'>{props.title}</div>
+        {props.description != null && (
+          <div className='text-muted-foreground text-xs'>
+            {props.description}
+          </div>
+        )}
+      </div>
     </div>
   )
 
   return (
-    <div className='border-b px-4 py-3 sm:px-5'>
-      {props.actions != null ? (
-        <div className='flex items-start justify-between gap-2'>
-          {heading}
+    // Card head: one hairline divider, the per-flavor head rhythm
+    // (`--panel-head-pad-y`) and the same `CardAction`-style slot the overview
+    // panels use, so both shells read as one anatomy.
+    <div className='border-hairline flex items-start justify-between gap-2 border-b px-[var(--card-pad-x,1rem)] py-[var(--panel-head-pad-y,0.75rem)] sm:px-[var(--card-pad-x-lg,1.25rem)]'>
+      {heading}
+      {props.actions != null && (
+        <div
+          data-slot='panel-actions'
+          className='flex shrink-0 flex-wrap items-center gap-1.5'
+        >
           {props.actions}
         </div>
-      ) : (
-        heading
       )}
     </div>
   )
 }
 
+/**
+ * Secondary panel card used by the announcements/uptime/API-info/FAQ blocks.
+ *
+ * Opaque `surface-1` + `hairline` border per the card contract, and the shared
+ * tilt registered explicitly on the card frame (its list rows stay still).
+ */
 export function PanelWrapper(props: PanelWrapperProps) {
   const { t } = useTranslation()
+  const tiltRef = useCardTilt()
   const resolvedEmptyMessage = props.emptyMessage ?? t('No data available')
   const height = props.height ?? 'h-64'
-  const frameClassName = cn(
-    'overflow-hidden rounded-2xl border bg-card shadow-xs',
-    props.className
-  )
 
+  let content: ReactNode
   if (props.loading) {
-    return (
-      <div className={frameClassName}>
-        <PanelHeader title={props.title} description={props.description} />
-        <div className={cn('p-4 sm:p-5', props.contentClassName)}>
-          <Skeleton className={`w-full ${height}`} />
-        </div>
-      </div>
-    )
-  }
-
-  if (props.empty) {
-    return (
-      <div className={frameClassName}>
-        <PanelHeader title={props.title} description={props.description} />
+    content = (
+      <>
+        <PanelHeader
+          title={props.title}
+          description={props.description}
+          icon={props.icon}
+          iconTone={props.iconTone}
+        />
         <div
           className={cn(
-            'text-muted-foreground flex items-center justify-center px-4 text-sm',
+            'p-[var(--panel-head-pad,1rem)] sm:p-[var(--card-pad-x-lg,1.25rem)]',
+            props.contentClassName
+          )}
+        >
+          <Skeleton className={`w-full ${height}`} />
+        </div>
+      </>
+    )
+  } else if (props.empty) {
+    content = (
+      <>
+        <PanelHeader
+          title={props.title}
+          description={props.description}
+          icon={props.icon}
+          iconTone={props.iconTone}
+        />
+        <div
+          className={cn(
+            'text-muted-foreground flex items-center justify-center px-[var(--card-pad-x,1rem)] text-sm',
             height,
             props.contentClassName
           )}
         >
           {resolvedEmptyMessage}
         </div>
-      </div>
+      </>
+    )
+  } else {
+    content = (
+      <>
+        <PanelHeader
+          title={props.title}
+          description={props.description}
+          icon={props.icon}
+          iconTone={props.iconTone}
+          actions={props.headerActions}
+        />
+        <div
+          className={cn(
+            'p-[var(--panel-head-pad,1rem)] sm:p-[var(--card-pad-x-lg,1.25rem)]',
+            props.contentClassName
+          )}
+        >
+          {props.children}
+        </div>
+      </>
     )
   }
 
   return (
-    <div className={frameClassName}>
-      <PanelHeader
-        title={props.title}
-        description={props.description}
-        actions={props.headerActions}
-      />
-      <div className={cn('p-4 sm:p-5', props.contentClassName)}>
-        {props.children}
-      </div>
-    </div>
+    <section
+      ref={tiltRef}
+      data-slot='panel-wrapper'
+      className={cn(
+        'bg-surface-1 border-hairline flex min-w-0 flex-col overflow-hidden rounded-card border',
+        props.className
+      )}
+    >
+      {content}
+    </section>
   )
 }

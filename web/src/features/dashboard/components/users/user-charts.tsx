@@ -22,6 +22,7 @@ import { Users, Loader2 } from 'lucide-react'
 import { useEffect, useMemo, useState, useRef, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { ChartLegend } from '@/components/chart-legend'
 import { IconBadge } from '@/components/ui/icon-badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -32,16 +33,20 @@ import {
   TIME_RANGE_PRESETS,
 } from '@/features/dashboard/constants'
 import {
+  DASHBOARD_USER_SERIES_FIELD,
   getDefaultDays,
   saveGranularity,
   processUserChartData,
+  useDashboardChartLegend,
 } from '@/features/dashboard/lib'
 import type {
   ProcessedUserChartData,
   UserChartsFilters,
+  VChartSpec,
 } from '@/features/dashboard/types'
 import { requireServerSuccess } from '@/lib/server-error-message'
 import { getRollingDateRange, type TimeGranularity } from '@/lib/time'
+import { useChartPalette } from '@/lib/use-chart-theme'
 import { VCHART_OPTION } from '@/lib/vchart'
 
 let themeManagerPromise: Promise<
@@ -75,6 +80,7 @@ interface UserChartsProps {
 export function UserCharts(props: UserChartsProps) {
   const { t } = useTranslation()
   const { resolvedTheme } = useTheme()
+  const palette = useChartPalette()
   const [themeReady, setThemeReady] = useState(false)
   const themeManagerRef = useRef<
     (typeof import('@visactor/vchart'))['ThemeManager'] | null
@@ -151,9 +157,10 @@ export function UserCharts(props: UserChartsProps) {
         isLoading ? [] : (userData ?? []),
         timeGranularity,
         t,
-        topUserLimit
+        topUserLimit,
+        palette
       ),
-    [userData, isLoading, timeGranularity, t, topUserLimit]
+    [userData, isLoading, timeGranularity, t, topUserLimit, palette]
   )
 
   return (
@@ -224,42 +231,99 @@ export function UserCharts(props: UserChartsProps) {
       </div>
 
       <div className='grid gap-3'>
-        {USER_CHARTS.map((chart) => {
-          const spec = chartData[chart.specKey]
+        {USER_CHARTS.map((chart) => (
+          <UserChartCard
+            key={chart.value}
+            cardKey={chart.value}
+            labelKey={chart.labelKey}
+            spec={chartData[chart.specKey]}
+            loading={isLoading}
+            themeReady={themeReady}
+            theme={resolvedTheme}
+          />
+        ))}
+      </div>
+    </div>
+  )
+}
 
-          return (
-            <div
-              key={chart.value}
-              className='overflow-hidden rounded-lg border'
-            >
-              <div className='flex w-full items-center gap-2 border-b px-3 py-2 sm:px-5 sm:py-3'>
-                <IconBadge tone='info' size='sm'>
-                  <Users />
-                </IconBadge>
-                <div className='text-sm font-semibold'>{t(chart.labelKey)}</div>
-              </div>
+/** Props of one user-analytics card (ranking or trend). */
+interface UserChartCardProps {
+  /** Stable card identity, used to key the canvas. */
+  cardKey: string
+  /** i18n key of the card title. */
+  labelKey: string
+  spec: VChartSpec
+  loading: boolean
+  themeReady: boolean
+  theme: 'light' | 'dark'
+}
 
-              <div className='h-[300px] p-1.5 sm:h-96 sm:p-2'>
-                {isLoading ? (
-                  <Skeleton className='h-full w-full' />
-                ) : (
-                  themeReady &&
-                  spec && (
-                    <VChart
-                      key={`user-${chart.value}-${topUserLimit}-${resolvedTheme}`}
-                      spec={{
-                        ...spec,
-                        theme: resolvedTheme === 'dark' ? 'dark' : 'light',
-                        background: 'transparent',
-                      }}
-                      option={VCHART_OPTION}
-                    />
-                  )
-                )}
-              </div>
-            </div>
+/**
+ * One user chart card with its own legend.
+ *
+ * A card per chart (instead of one hook in the loop above) is what keeps the
+ * legend state per chart; both cards read the same `User` series field, so the
+ * same user keeps the same colour and label in the ranking and in the trend.
+ */
+function UserChartCard(props: UserChartCardProps) {
+  const { t } = useTranslation()
+  const legend = useDashboardChartLegend(
+    props.spec,
+    DASHBOARD_USER_SERIES_FIELD
+  )
+  // The key forces a clean re-init (instead of an incremental data update) when
+  // the series set, the theme or the legend selection changes — the same thing
+  // the card used to do for the top-user limit.
+  const chartKey = [
+    `user-${props.cardKey}`,
+    props.theme,
+    props.loading ? 'loading' : 'ready',
+    legend.items.length,
+    legend.isAllSelected ? 'all' : legend.selected.join('+'),
+  ].join('-')
+
+  return (
+    // 图表卡统一表面：每张卡都走同一 token，两档由 body 属性驱动。
+    <div
+      data-slot='chart-card'
+      className='bg-surface-1 border-hairline rounded-card flex min-w-0 flex-col overflow-hidden border'
+    >
+      <div className='border-hairline flex w-full items-center gap-2 border-b px-3 py-2 sm:px-5 sm:py-3'>
+        <IconBadge tone='info' size='sm'>
+          <Users />
+        </IconBadge>
+        <div className='text-sm font-semibold'>{t(props.labelKey)}</div>
+      </div>
+
+      {!props.loading && legend.items.length > 0 && (
+        <div className='px-2 pt-1.5 sm:px-4 sm:pt-2'>
+          <ChartLegend
+            items={legend.items}
+            selected={legend.selected}
+            onToggle={legend.toggle}
+            ariaLabel={t('Users')}
+          />
+        </div>
+      )}
+
+      <div className='h-[300px] p-1.5 sm:h-96 sm:p-2'>
+        {props.loading ? (
+          <Skeleton className='h-full w-full' />
+        ) : (
+          props.themeReady &&
+          legend.spec && (
+            <VChart
+              key={chartKey}
+              spec={{
+                ...legend.spec,
+                theme: props.theme,
+                background: 'transparent',
+              }}
+              option={VCHART_OPTION}
+            />
           )
-        })}
+        )}
       </div>
     </div>
   )

@@ -525,3 +525,33 @@ it('keeps mobile quota readable and opens complete model and IP restrictions by 
   expect(within(details).getByText('192.0.2.1')).toBeVisible()
   expect(within(details).getByText('2001:db8::1')).toBeVisible()
 })
+
+it('pins the actions column on the row surface instead of the page background', async () => {
+  await renderKeysPage()
+
+  const menuButton = screen.getByRole('button', { name: 'Open menu' })
+  const cell = menuButton.closest('td')
+  const header = screen.getByRole('columnheader', { name: 'Actions' })
+
+  expect(cell).toHaveClass('sticky', 'right-0', 'z-10')
+  expect(cell?.className).toContain(
+    'bg-(--data-table-card-bg,var(--table-row))'
+  )
+  expect(cell).not.toHaveClass('bg-background')
+  expect(header).toHaveClass('sticky', 'z-30')
+})
+
+it.each([
+  [1, 'Disable', 'text-destructive'],
+  [2, 'Enable', 'text-success'],
+])(
+  'paints the status %s toggle with the flavor semantic ink',
+  async (status, label, ink) => {
+    await renderKeysPage(status)
+
+    const toggle = screen.getByRole('button', { name: label })
+
+    expect(toggle).toHaveClass(ink)
+    expect(toggle).not.toHaveClass('text-emerald-600')
+  }
+)

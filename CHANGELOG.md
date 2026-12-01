@@ -1,0 +1,93 @@
+## 0.1.0-rc.1 — 2026-12-01
+
+This repository is a modified version of [new-api](https://github.com/QuantumNous/new-api).
+It is based on upstream commit `04dfcbb7128982d78b63a2ecb15f6d20c7305f44`; the changes
+described here were made on 2026-12-01 and are released as source tag
+[`planetarium/v0.1.0-rc.1`](https://github.com/planetarium1001/new-api-planetarium/tree/planetarium/v0.1.0-rc.1).
+This notice is given under AGPL-3.0 §5(a); the upstream `NOTICE` and its Section 7
+additional terms are reproduced verbatim in [`NOTICE`](NOTICE).
+
+### UI, branding, and theming
+
+- One theme system for the console and the public pages: several color families in
+  light and dark variants, a theme picker, console background options (solid,
+  starfield, deep space), and an optional card motion setting.
+- Public header reduced to the brand and the theme switch; sign-in and sign-up are
+  standalone pages; account actions live in the console sidebar account menu.
+- The sign-in page uses a full-page deep-space scene with a glass form panel; the
+  console can use a lighter version of the same scene.
+- Dashboard charts and tables follow the active theme palette, share one legend with
+  series selection, and use unified segmented controls and pinned table columns.
+- Brand name 星枢 / Planetarium, a copy layer for seven languages, and the upstream
+  attribution line with a visible link to the upstream project in the footer and the
+  About page.
+- Version display: the short version sits on the second line of the sidebar brand
+  block, under the logo and site title, and links to the About page, which shows the
+  short version, the full runtime version string, and the source-code link. The line
+  is omitted when the version is empty or unknown (pages never show an "unknown
+  version" placeholder), the top bar carries no separate version badge, and the
+  footer keeps only the machine-readable `data-source-version`.
+
+### Site identity neutralization
+
+- Nothing site-specific is baked into the source or the image: site name, logo,
+  browser title, footer, home page, About text, and `ServerAddress` are configured in
+  the admin console or through environment variables.
+- The sign-in page derives the displayed service host from the request host at
+  runtime, and page metadata no longer points at any deployment domain.
+- Test fixtures and content checks use neutral example domains instead of a real
+  deployment site.
+
+### Release tooling and artifact builds
+
+- The version number comes from a single tracked file and is combined with the
+  upstream baseline commit into one runtime version string, used consistently by the
+  binary, the frontend, the image labels, and the source tag.
+- Public source snapshots are exported from a committed tag with `git archive` and
+  checked by byte-level assertions (license identity, injected files, file hashes,
+  banned content) before anything is pushed; the public history carries one neutral
+  override commit on the upstream baseline and no development history.
+- A privacy audit with blocking P0 rules and a release preflight gate run before
+  publishing.
+- Container images are built on demand by a manually triggered GitHub Actions
+  workflow: `linux/amd64` and `linux/arm64` are built on native runners, saved with
+  `docker save`, and published as downloadable artifacts with a selectable retention
+  period. No container registry is involved.
+
+### Documentation
+
+- Minimal English (default) and Chinese READMEs: what the distribution is, the
+  upstream baseline, build and test, runtime configuration, license and credits.
+- `upstream/` contains a byte-identical copy of the upstream documentation,
+  screenshots, and task plugins (69 files) for offline reference.
+- This changelog and the licensing notes in `NOTICE` and `THIRD-PARTY-LICENSES.md`
+  document the fork's modifications; the fork remains under AGPL-3.0-only.
+
+### Compatibility
+
+- The gateway, HTTP API, and data model follow upstream. The database schema and API
+  are unchanged from the baseline commit, so an existing deployment can switch images
+  without migrating data.
+- Backend differences from upstream are limited to a service-account PEM parsing
+  hardening and the route/key registration for the marketplace console page; billing,
+  relay, and settings behavior are unchanged.
+
+### Reproducing these changes
+
+The upstream baseline commit is the parent of the release commit, so the full diff is
+reproducible from a fresh clone:
+
+```bash
+git clone https://github.com/planetarium1001/new-api-planetarium.git
+cd new-api-planetarium
+git fetch --tags
+
+# summary, then the full diff
+git diff --stat 04dfcbb7128982d78b63a2ecb15f6d20c7305f44..planetarium/v0.1.0-rc.1
+git diff 04dfcbb7128982d78b63a2ecb15f6d20c7305f44..planetarium/v0.1.0-rc.1
+```
+
+The source tree at tag `planetarium/v0.1.0-rc.1` is the Corresponding Source for this
+release. Redistributing the software or offering it as a network service requires
+keeping `LICENSE`, `NOTICE`, `THIRD-PARTY-LICENSES.md`, and this file, and providing
+the source as described in AGPL-3.0 §4/§5/§13.

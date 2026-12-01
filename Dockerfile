@@ -39,6 +39,30 @@ RUN apt-get update \
 
 COPY --from=builder2 /build/new-api /
 COPY LICENSE NOTICE THIRD-PARTY-LICENSES.md /licenses/
+
+# OCI 元数据（AGPL-3.0 §6：分发对象码时在旁给出对应源码位置）。
+# 都是 build-arg：默认值只放源码仓位置与许可，版本号 / 源码 tag / 构建日期一律
+# 不写死（由 CI 的 deploy/ci/resolve-version.sh 从 PLANETARIUM_VERSION + base.conf
+# 算出，workflow 在 build-args 里传入，保证镜像 tag ↔ 版本串 ↔ 源码 tag 三者同源）。
+ARG OCI_SOURCE="https://github.com/planetarium1001/new-api-planetarium"
+ARG OCI_SOURCE_TAG=""
+ARG OCI_VERSION=""
+ARG OCI_REVISION=""
+ARG OCI_BUILD_DATE=""
+ARG OCI_LICENSES="AGPL-3.0-only"
+LABEL org.opencontainers.image.title="Planetarium 星枢" \
+      org.opencontainers.image.description="Planetarium 星枢：new-api 的 UI 二开 fork（AGPL-3.0）" \
+      org.opencontainers.image.source="${OCI_SOURCE}" \
+      org.opencontainers.image.version="${OCI_VERSION}" \
+      org.opencontainers.image.revision="${OCI_REVISION}" \
+      org.opencontainers.image.licenses="${OCI_LICENSES}"
+
+# AGPL §6：对象码旁同一位置给出源码位置（/licenses/SOURCE 七类字段）并与上面的
+# OCI label 同源：source/version/revision 取同一组 build-arg，tag / 构建日期也由
+# CI 传入；未传时输出空值，不伪造 tag 或日期。
+RUN printf 'Project: Planetarium 星枢\nSource: %s\nTag: %s\nVersion: %s\nRevision: %s\nBuild date: %s\nLicense: AGPL-3.0\n' \
+      "$OCI_SOURCE" "$OCI_SOURCE_TAG" "$OCI_VERSION" "$OCI_REVISION" "$OCI_BUILD_DATE" > /licenses/SOURCE
+
 EXPOSE 3000
 WORKDIR /data
 ENTRYPOINT ["/new-api"]

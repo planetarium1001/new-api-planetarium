@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { describe, expect, test } from 'vitest'
 
 import { resolveLegacyRoute } from './legacy-route'
+import { isRetiredRoute } from './nav-modules'
 
 describe('legacy frontend route migration', () => {
   test('maps former public and console routes to their current destinations', () => {
@@ -87,5 +88,20 @@ describe('legacy frontend route migration', () => {
     )
     expect(resolveLegacyRoute('/dashboard')).toBe(null)
     expect(resolveLegacyRoute('/api/status')).toBe(null)
+  })
+
+  test('normalises retired console deep links onto the paths the retire gate catches', () => {
+    // 星枢 0.0.3 retired playground and chat. An old bookmark is normalised by
+    // this upstream mapper first, so the fork-owned retire check sees
+    // `/playground` / `/chat/*` on the second hop and sends it to `/dashboard`.
+    // Keeping this pair in one test pins the contract between the two modules:
+    // neither side may change its destination without the other.
+    expect(resolveLegacyRoute('/console/playground')).toBe('/playground')
+    expect(resolveLegacyRoute('/console/chat/42')).toBe('/chat/42')
+    expect(isRetiredRoute('/playground')).toBe(true)
+    expect(isRetiredRoute('/chat/42')).toBe(true)
+    // A non-retired legacy target keeps its normal destination.
+    expect(resolveLegacyRoute('/console/models')).toBe('/models')
+    expect(isRetiredRoute('/models')).toBe(false)
   })
 })

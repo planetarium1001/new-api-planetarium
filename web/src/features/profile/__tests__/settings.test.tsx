@@ -59,8 +59,13 @@ const settings = {
 afterEach(() => vi.restoreAllMocks())
 
 /** The body a PUT sends over the wire: undefined fields are left out. */
-function sentBody(put: { mock: { calls: unknown[][] } }): unknown {
-  return JSON.parse(JSON.stringify(put.mock.calls[0][1]))
+function sentBody(put: {
+  mock: { calls: unknown[][] }
+}): Record<string, unknown> {
+  const body = put.mock.calls[0][1] as Record<string, unknown>
+  return Object.fromEntries(
+    Object.entries(body).filter(([, value]) => value !== undefined)
+  )
 }
 
 describe('user settings saves across profile and security', () => {

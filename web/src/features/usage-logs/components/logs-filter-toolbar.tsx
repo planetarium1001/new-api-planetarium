@@ -245,7 +245,7 @@ export function LogsFilterToolbar<TData>(props: LogsFilterToolbarProps<TData>) {
   return (
     <div
       className={cn(
-        'bg-card/50 rounded-lg border p-2.5 sm:p-3',
+        'bg-surface-1 rounded-lg border border-hairline p-2.5 sm:p-3',
         props.className
       )}
     >

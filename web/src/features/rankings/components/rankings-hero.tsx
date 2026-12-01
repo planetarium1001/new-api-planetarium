@@ -18,6 +18,11 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useTranslation } from 'react-i18next'
 
+import {
+  SEGMENTED_PILL_CLASS,
+  SEGMENTED_TRACK_CLASS,
+  segmentedActiveAttribute,
+} from '@/components/ui/segmented-control'
 import { cn } from '@/lib/utils'
 
 import type { RankingPeriod } from '../types'
@@ -37,6 +42,12 @@ type RankingsHeroProps = {
 /**
  * Hero strip for the rankings page. Intentionally minimal — title +
  * subtitle + period tabs only.
+ *
+ * The period tabs are a real `tablist` (arrow keys are not intercepted, so the
+ * native buttons stay Tab-reachable and Enter/Space activate them) drawn with
+ * the shared segmented capsule instead of the old bare 2px underline: the
+ * underline was a second selected language next to the raised pill used
+ * everywhere else (ac-10).
  */
 export function RankingsHero(props: RankingsHeroProps) {
   const { t } = useTranslation()
@@ -54,11 +65,10 @@ export function RankingsHero(props: RankingsHeroProps) {
         </p>
       </div>
 
-      {/* Underline tabs for period — clean and unobtrusive. */}
       <div
         role='tablist'
         aria-label={t('Period')}
-        className='border-border/60 flex items-center border-b'
+        className={cn(SEGMENTED_TRACK_CLASS, 'gap-1')}
       >
         {PERIODS.map((p) => {
           const isActive = props.period === p.id
@@ -69,21 +79,13 @@ export function RankingsHero(props: RankingsHeroProps) {
               type='button'
               aria-selected={isActive}
               onClick={() => props.onPeriodChange(p.id)}
+              data-segmented-active={segmentedActiveAttribute(isActive)}
               className={cn(
-                'focus-visible:ring-ring/40 relative -mb-px rounded-sm px-3 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none',
-                isActive
-                  ? 'text-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
+                SEGMENTED_PILL_CLASS,
+                'focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
               )}
             >
               {t(p.labelKey)}
-              <span
-                aria-hidden
-                className={cn(
-                  'bg-foreground absolute inset-x-3 -bottom-px h-[2px] rounded-full transition-opacity',
-                  isActive ? 'opacity-100' : 'opacity-0'
-                )}
-              />
             </button>
           )
         })}

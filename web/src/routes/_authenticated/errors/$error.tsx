@@ -20,8 +20,6 @@ import { createFileRoute } from '@tanstack/react-router'
 
 import { ConfigDrawer } from '@/components/config-drawer'
 import { Header } from '@/components/layout'
-import { ProfileDropdown } from '@/components/profile-dropdown'
-import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
 import { ForbiddenError } from '@/features/errors/forbidden'
 import { GeneralError } from '@/features/errors/general-error'
@@ -29,30 +27,39 @@ import { MaintenanceError } from '@/features/errors/maintenance-error'
 import { NotFoundError } from '@/features/errors/not-found-error'
 import { UnauthorisedError } from '@/features/errors/unauthorized-error'
 
+const ERROR_COMPONENTS: Record<string, React.ComponentType> = {
+  unauthorized: UnauthorisedError,
+  forbidden: ForbiddenError,
+  'not-found': NotFoundError,
+  'internal-server-error': GeneralError,
+  'maintenance-error': MaintenanceError,
+}
+
 export const Route = createFileRoute('/_authenticated/errors/$error')({
   component: RouteComponent,
 })
 
-function RouteComponent() {
-  const { error } = Route.useParams()
-
-  const errorMap: Record<string, React.ComponentType> = {
-    unauthorized: UnauthorisedError,
-    forbidden: ForbiddenError,
-    'not-found': NotFoundError,
-    'internal-server-error': GeneralError,
-    'maintenance-error': MaintenanceError,
-  }
-  const ErrorComponent = errorMap[error] || NotFoundError
+/**
+ * Authenticated error page: a bare header plus the error illustration.
+ *
+ * 星枢 0.0.7 (PRD ac-5): the account trigger is gone from this header too. The
+ * console keeps exactly one identity entry — the sidebar footer card — so a
+ * second avatar dropdown cannot reappear here now that the shell header lost
+ * its own (ac-4). The theme entry stays, because the error page can render
+ * outside the normal shell chrome the user knows.
+ *
+ * Split from the file route so the mapping and the header contract can be
+ * rendered directly in tests without building a router tree.
+ */
+export function ErrorPage(props: { error: string }) {
+  const ErrorComponent = ERROR_COMPONENTS[props.error] ?? NotFoundError
 
   return (
     <>
       <Header>
-        <Search />
         <div className='ms-auto flex items-center md:space-x-4'>
           <ThemeSwitch />
           <ConfigDrawer />
-          <ProfileDropdown />
         </div>
       </Header>
       <div className='flex-1 [&>div]:h-full'>
@@ -60,4 +67,9 @@ function RouteComponent() {
       </div>
     </>
   )
+}
+
+function RouteComponent() {
+  const { error } = Route.useParams()
+  return <ErrorPage error={error} />
 }

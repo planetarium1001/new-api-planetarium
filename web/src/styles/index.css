@@ -20,15 +20,19 @@ For commercial licensing, please contact support@quantumnous.com
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 @import '@fontsource-variable/public-sans';
-/* Editorial serif (Lora) backing the `serif` font axis and the Anthropic
- * preset's default typography. See `--font-serif` in theme.css for the
- * full Latin + CJK fallback stack and `theme-presets.css` for the cascade
- * that activates it. Loaded globally so font-switching is instantaneous
- * with no FOUT once the variable is fetched. */
+/* Editorial serif (Lora) leading the wordmark token (`--font-wordmark`) and
+ * backing the `serif` font axis' Latin fallback. See `--font-wordmark` and
+ * `--font-serif` in theme.css for the full Latin + CJK fallback stacks and
+ * `theme-presets.css` for the cascade that activates the axis. Loaded globally
+ * so font-switching is instantaneous with no FOUT once the variable is
+ * fetched. */
 @import '@fontsource-variable/lora';
 
 @import './theme.css';
 @import './theme-presets.css';
+/* Shared backdrop of the app shell and the landing page: decorative layers plus
+ * the `--pl-*` palette mapping read by the canvas engine. */
+@import './ambient.css';
 
 @layer base {
   :root {
@@ -42,6 +46,36 @@ For commercial licensing, please contact support@quantumnous.com
     --dialog-viewport-center: calc(
       (100dvh + var(--dialog-inset-top) - var(--dialog-inset-bottom)) / 2
     );
+  }
+
+  /* Text selection is reserved for content, not for the chrome: pointer drags
+     drive the star/ink parallax on the brand pages (design §6.4). Copyable
+     surfaces opt back in — form fields, code blocks, logs and any
+     `.select-text` container keep native selection, so copying API keys and
+     troubleshooting logs still works. Clicks, keyboard access and screen
+     readers are unaffected. */
+  html,
+  body {
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  img {
+    -webkit-user-drag: none;
+  }
+
+  input,
+  textarea,
+  select,
+  [contenteditable],
+  pre,
+  code,
+  .select-text {
+    -webkit-user-select: text;
+    -moz-user-select: text;
+    user-select: text;
   }
 }
 

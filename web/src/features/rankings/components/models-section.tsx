@@ -164,7 +164,12 @@ export function ModelsSection(props: ModelsSectionProps) {
   }, [chartGridColor, chartTextColor, orderedPoints, t])
 
   return (
-    <section className='bg-card overflow-hidden rounded-lg border'>
+    // 排行榜图表卡统一表面：bg-card 走 --card，不跟随卡片不透明度偏好；
+    // 换成 --card-face 的 bg-surface-1 后 opaque/translucent 两档自动跟随。
+    <section
+      data-slot='rankings-card'
+      className='bg-surface-1 border-hairline rounded-card flex min-w-0 flex-col overflow-hidden border'
+    >
       {/* Chart block ----------------------------------------------------- */}
       <header className='flex items-start justify-between gap-4 px-5 py-4'>
         <div className='min-w-0 flex-1'>
@@ -207,7 +212,7 @@ export function ModelsSection(props: ModelsSectionProps) {
       </div>
 
       {/* Leaderboard block ----------------------------------------------- */}
-      <div className='border-t'>
+      <div className='border-hairline border-t'>
         <header className='px-5 pt-4 pb-2'>
           <h3 className='text-foreground inline-flex items-center gap-2 text-sm font-semibold'>
             <Trophy className='size-3.5 text-amber-500' />

@@ -552,6 +552,7 @@ export function useCommonLogsColumns(
               </TooltipProvider>
             )
           },
+          size: 140,
         },
         {
           id: 'user',
@@ -611,6 +612,7 @@ export function useCommonLogsColumns(
               </button>
             )
           },
+          size: 140,
         }
       )
     }
@@ -643,7 +645,7 @@ export function useCommonLogsColumns(
                     copyText={sensitiveVisible ? log.token_name : undefined}
                     size='sm'
                     showDot={false}
-                    className='border-border/60 bg-muted/30 text-foreground h-6 max-w-full gap-1.5 overflow-hidden rounded-md border px-2 py-0.5 [font-family:var(--font-body)]'
+                    className='border-hairline bg-surface-2 text-foreground h-6 max-w-full gap-1.5 overflow-hidden rounded-md border px-2 py-0.5 [font-family:var(--font-body)]'
                   />
                 </TooltipTrigger>
                 {sensitiveVisible && tokenName.length > 16 && (
@@ -702,6 +704,7 @@ export function useCommonLogsColumns(
           )
         },
         meta: { mobileTitle: true },
+        size: 220,
       },
       {
         accessorKey: 'is_stream',
@@ -728,10 +731,13 @@ export function useCommonLogsColumns(
           )
         },
         meta: { label: t('Stream') },
+        size: 100,
       },
       {
         accessorKey: 'prompt_tokens',
         header: t('Tokens', { context: 'usage' }),
+        meta: { className: 'text-right' },
+        size: 160,
         cell: ({ row }) => {
           const log = row.original
           if (!isDisplayableLogType(log.type)) return null
@@ -753,7 +759,7 @@ export function useCommonLogsColumns(
             : other?.cache_creation_tokens || 0
 
           return (
-            <div className='flex flex-col gap-0.5'>
+            <div className='inline-flex flex-col gap-0.5'>
               <span className='font-mono text-xs font-medium tabular-nums'>
                 {promptTokens.toLocaleString()} /{' '}
                 {completionTokens.toLocaleString()}
@@ -779,6 +785,8 @@ export function useCommonLogsColumns(
       {
         accessorKey: 'quota',
         header: t('Cost'),
+        meta: { className: 'text-right' },
+        size: 140,
         cell: ({ row }) => {
           const log = row.original
           if (!isDisplayableLogType(log.type)) return null
@@ -798,6 +806,7 @@ export function useCommonLogsColumns(
       {
         accessorKey: 'use_time',
         header: t('Timing'),
+        size: 110,
         cell: ({ row }) => {
           const log = row.original
           if (!isTimingLogType(log.type)) return null

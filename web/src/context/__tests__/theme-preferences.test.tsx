@@ -26,15 +26,22 @@ import {
 } from '@/context/theme-customization-provider'
 import { ThemeProvider, useTheme } from '@/context/theme-provider'
 import { initializeFrontendCache } from '@/lib/frontend-cache'
+import { THEME_COOKIE_NAME, THEME_STORAGE_KEYS } from '@/lib/theme-storage'
 
-const savedPreferences = {
-  'newapi:theme:v1:mode': 'dark',
-  'newapi:theme:v1:preset': 'rose-garden',
-  'newapi:theme:v1:font': 'serif',
-  'newapi:theme:v1:radius': 'lg',
-  'newapi:theme:v1:scale': 'sm',
-  'newapi:theme:v1:content-layout': 'centered',
-}
+const LEGACY_KEYS = {
+  preset: 'newapi:theme:v1:preset',
+  mode: 'newapi:theme:v1:mode',
+  font: 'newapi:theme:v1:font',
+  radius: 'newapi:theme:v1:radius',
+  scale: 'newapi:theme:v1:scale',
+  contentLayout: 'newapi:theme:v1:content-layout',
+} as const
+
+const MIRROR_KEYS = {
+  family: 'newapi:theme:v2:family',
+  flavor: 'newapi:theme:v2:flavor',
+  mode: 'newapi:theme:v2:mode',
+} as const
 
 function ThemeControls() {
   const theme = useTheme()
@@ -43,6 +50,12 @@ function ThemeControls() {
   return (
     <>
       <output aria-label='Theme mode'>{theme.theme}</output>
+      <output aria-label='Theme family'>
+        {customization.customization.family}
+      </output>
+      <output aria-label='Theme flavor'>
+        {customization.customization.flavor}
+      </output>
       <button type='button' onClick={() => customization.setFont('sans')}>
         Sans font
       </button>
@@ -51,18 +64,22 @@ function ThemeControls() {
       </button>
       <button
         type='button'
-        onClick={() => customization.setPreset('anthropic')}
+        onClick={() => customization.setFamily('catppuccin')}
       >
-        Anthropic preset
+        Catppuccin family
       </button>
-      <button type='button' onClick={() => customization.setPreset('default')}>
-        Default preset
+      <button type='button' onClick={() => customization.setFlavor('frappe')}>
+        Frappe flavor
+      </button>
+      <button type='button' onClick={() => customization.setFlavor('latte')}>
+        Latte flavor
       </button>
       <button
         type='button'
         onClick={() => {
           theme.setTheme('dark')
-          customization.setPreset('rose-garden')
+          customization.setFamily('tokyonight')
+          customization.setFlavor('storm')
           customization.setFont('serif')
           customization.setRadius('lg')
           customization.setScale('sm')
@@ -70,6 +87,12 @@ function ThemeControls() {
         }}
       >
         Customize
+      </button>
+      <button type='button' onClick={() => customization.setMotion('on')}>
+        Card motion on
+      </button>
+      <button type='button' onClick={() => customization.setMotion('off')}>
+        Card motion off
       </button>
       <button
         type='button'
@@ -94,45 +117,111 @@ function ThemeFixture() {
   )
 }
 
+function readThemeCookie(): Record<string, string> | null {
+  const match = document.cookie.match(
+    new RegExp(`(?:^|; )${THEME_COOKIE_NAME}=([^;]*)`)
+  )
+  if (!match) return null
+  return JSON.parse(decodeURIComponent(match[1]))
+}
+
+function clearCookies(): void {
+  for (const entry of document.cookie.split(';')) {
+    const name = entry.trim().split('=')[0]
+    if (!name) continue
+    document.cookie = `${name}=; Path=/; Max-Age=0`
+  }
+}
+
 beforeEach(() => {
   localStorage.clear()
+  clearCookies()
 })
 
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
   localStorage.clear()
-  for (const cookie of document.cookie.split(';')) {
-    const name = cookie.trim().split('=')[0]
-    document.cookie = `${name}=; path=/; max-age=0`
-  }
+  clearCookies()
   document.documentElement.classList.remove('light', 'dark')
   for (const name of document.body.getAttributeNames()) {
     if (name.startsWith('data-theme-')) document.body.removeAttribute(name)
   }
+  document.body.removeAttribute('data-card-motion')
 })
 
 describe('theme preference persistence', () => {
-  it('starts with defaults when only shared legacy theme cookies exist', () => {
+  it('starts with the Planetarium defaults when only legacy shared cookies exist', () => {
     document.cookie = 'theme_preset=ocean-breeze; path=/'
     document.cookie = 'vite-ui-theme=dark; path=/'
     document.cookie = 'theme_font=serif; path=/'
-    document.cookie = 'theme_radius=xl; path=/'
-    document.cookie = 'theme_scale=lg; path=/'
-    document.cookie = 'theme_content_layout=centered; path=/'
 
     render(<ThemeFixture />)
 
     expect(screen.getByLabelText('Theme mode')).toHaveTextContent('system')
+    expect(screen.getByLabelText('Theme family')).toHaveTextContent(
+      'planetarium'
+    )
+    expect(screen.getByLabelText('Theme flavor')).toHaveTextContent(
+      'planetarium-day'
+    )
     expect(document.documentElement).toHaveClass('light')
+    expect(document.body).toHaveAttribute('data-theme-family', 'planetarium')
+    expect(document.body).toHaveAttribute(
+      'data-theme-flavor',
+      'planetarium-day'
+    )
     expect(document.body).not.toHaveAttribute('data-theme-preset')
     expect(document.body).toHaveAttribute('data-theme-font', 'system')
     expect(document.body).not.toHaveAttribute('data-theme-radius')
     expect(document.body).not.toHaveAttribute('data-theme-scale')
     expect(document.body).toHaveAttribute('data-theme-content-layout', 'full')
+    expect(readThemeCookie()).toEqual({
+      family: 'planetarium',
+      flavor: 'planetarium-day',
+      mode: 'system',
+    })
   })
 
-  it('restores all customized preferences after remounting without writing cookies', async () => {
+  it('migrates the v1 preset once to Planetarium and keeps it after remounting', () => {
+    localStorage.setItem(LEGACY_KEYS.preset, 'rose-garden')
+    localStorage.setItem(LEGACY_KEYS.mode, 'dark')
+    const first = render(<ThemeFixture />)
+
+    expect(screen.getByLabelText('Theme mode')).toHaveTextContent('dark')
+    expect(screen.getByLabelText('Theme family')).toHaveTextContent(
+      'planetarium'
+    )
+    expect(screen.getByLabelText('Theme flavor')).toHaveTextContent(
+      'planetarium-night'
+    )
+    expect(document.documentElement).toHaveClass('dark')
+    expect(readThemeCookie()).toEqual({
+      family: 'planetarium',
+      flavor: 'planetarium-night',
+      mode: 'dark',
+    })
+    expect(localStorage.getItem(MIRROR_KEYS.family)).toBe('planetarium')
+    expect(localStorage.getItem(MIRROR_KEYS.flavor)).toBe('planetarium-night')
+    expect(localStorage.getItem(MIRROR_KEYS.mode)).toBe('dark')
+
+    first.unmount()
+    render(<ThemeFixture />)
+
+    expect(screen.getByLabelText('Theme flavor')).toHaveTextContent(
+      'planetarium-night'
+    )
+    expect(readThemeCookie()).toEqual({
+      family: 'planetarium',
+      flavor: 'planetarium-night',
+      mode: 'dark',
+    })
+    // The legacy keys stay untouched, so a rollback keeps working.
+    expect(localStorage.getItem(LEGACY_KEYS.preset)).toBe('rose-garden')
+    expect(localStorage.getItem(LEGACY_KEYS.mode)).toBe('dark')
+  })
+
+  it('restores family, flavor and appearance after remounting', async () => {
     const user = userEvent.setup()
     const first = render(<ThemeFixture />)
 
@@ -141,8 +230,13 @@ describe('theme preference persistence', () => {
     render(<ThemeFixture />)
 
     expect(screen.getByLabelText('Theme mode')).toHaveTextContent('dark')
+    expect(screen.getByLabelText('Theme family')).toHaveTextContent(
+      'tokyonight'
+    )
+    expect(screen.getByLabelText('Theme flavor')).toHaveTextContent('storm')
     expect(document.documentElement).toHaveClass('dark')
-    expect(document.body).toHaveAttribute('data-theme-preset', 'rose-garden')
+    expect(document.body).toHaveAttribute('data-theme-family', 'tokyonight')
+    expect(document.body).toHaveAttribute('data-theme-flavor', 'storm')
     expect(document.body).toHaveAttribute('data-theme-font', 'serif')
     expect(document.body).toHaveAttribute('data-theme-radius', 'lg')
     expect(document.body).toHaveAttribute('data-theme-scale', 'sm')
@@ -150,18 +244,23 @@ describe('theme preference persistence', () => {
       'data-theme-content-layout',
       'centered'
     )
-    for (const [key, value] of Object.entries(savedPreferences)) {
-      expect(localStorage.getItem(key)).toBe(value)
-    }
-    expect(document.cookie).toBe('')
+    expect(localStorage.getItem(MIRROR_KEYS.family)).toBe('tokyonight')
+    expect(localStorage.getItem(MIRROR_KEYS.flavor)).toBe('storm')
+    expect(localStorage.getItem(MIRROR_KEYS.mode)).toBe('dark')
+    expect(localStorage.getItem(LEGACY_KEYS.font)).toBe('serif')
+    expect(localStorage.getItem(LEGACY_KEYS.radius)).toBe('lg')
+    expect(localStorage.getItem(LEGACY_KEYS.scale)).toBe('sm')
+    expect(localStorage.getItem(LEGACY_KEYS.contentLayout)).toBe('centered')
+    expect(readThemeCookie()).toEqual({
+      family: 'tokyonight',
+      flavor: 'storm',
+      mode: 'dark',
+    })
   })
 
-  it('keeps a reset after remounting even when the legacy ocean cookie remains', async () => {
-    for (const [key, value] of Object.entries(savedPreferences)) {
-      localStorage.setItem(key, value)
-    }
-    localStorage.setItem('unrelated-preference', 'keep')
-    document.cookie = 'theme_preset=ocean-breeze; path=/'
+  it('keeps a reset after remounting', async () => {
+    localStorage.setItem(LEGACY_KEYS.preset, 'ocean-breeze')
+    localStorage.setItem(LEGACY_KEYS.mode, 'dark')
     const user = userEvent.setup()
     const first = render(<ThemeFixture />)
 
@@ -170,34 +269,57 @@ describe('theme preference persistence', () => {
     render(<ThemeFixture />)
 
     expect(screen.getByLabelText('Theme mode')).toHaveTextContent('system')
+    expect(screen.getByLabelText('Theme family')).toHaveTextContent(
+      'planetarium'
+    )
+    expect(screen.getByLabelText('Theme flavor')).toHaveTextContent(
+      'planetarium-day'
+    )
     expect(document.documentElement).toHaveClass('light')
-    expect(document.body).not.toHaveAttribute('data-theme-preset')
     expect(document.body).toHaveAttribute('data-theme-font', 'system')
     expect(document.body).not.toHaveAttribute('data-theme-radius')
     expect(document.body).not.toHaveAttribute('data-theme-scale')
     expect(document.body).toHaveAttribute('data-theme-content-layout', 'full')
-    for (const key of Object.keys(savedPreferences)) {
+    for (const key of [
+      LEGACY_KEYS.font,
+      LEGACY_KEYS.radius,
+      LEGACY_KEYS.scale,
+      LEGACY_KEYS.contentLayout,
+    ]) {
       expect(localStorage.getItem(key)).toBeNull()
     }
-    expect(localStorage.getItem('unrelated-preference')).toBe('keep')
-    expect(document.cookie).toContain('theme_preset=ocean-breeze')
+    expect(readThemeCookie()).toEqual({
+      family: 'planetarium',
+      flavor: 'planetarium-day',
+      mode: 'system',
+    })
   })
 
   it.each(['', 'unknown'])(
-    'uses defaults when stored preferences are %j',
+    'uses defaults when the stored preferences are %j',
     (value) => {
-      for (const key of Object.keys(savedPreferences)) {
+      for (const key of Object.values(MIRROR_KEYS)) {
+        localStorage.setItem(key, value)
+      }
+      for (const key of [
+        LEGACY_KEYS.preset,
+        LEGACY_KEYS.mode,
+        LEGACY_KEYS.font,
+        LEGACY_KEYS.radius,
+        LEGACY_KEYS.scale,
+        LEGACY_KEYS.contentLayout,
+      ]) {
         localStorage.setItem(key, value)
       }
 
       render(<ThemeFixture />)
 
       expect(screen.getByLabelText('Theme mode')).toHaveTextContent('system')
-      expect(document.body).not.toHaveAttribute('data-theme-preset')
-      expect(document.body).toHaveAttribute('data-theme-font', 'system')
+      expect(screen.getByLabelText('Theme family')).toHaveTextContent(
+        'planetarium'
+      )
       expect(document.body).not.toHaveAttribute('data-theme-radius')
-      expect(document.body).not.toHaveAttribute('data-theme-scale')
-      expect(document.body).toHaveAttribute('data-theme-content-layout', 'full')
+      expect(document.body).toHaveAttribute('data-theme-font', 'system')
     }
   )
 
@@ -209,7 +331,10 @@ describe('theme preference persistence', () => {
     render(<ThemeFixture />)
 
     expect(screen.getByLabelText('Theme mode')).toHaveTextContent('system')
-    expect(document.body).not.toHaveAttribute('data-theme-preset')
+    expect(screen.getByLabelText('Theme family')).toHaveTextContent(
+      'planetarium'
+    )
+    expect(document.body).toHaveAttribute('data-theme-family', 'planetarium')
   })
 
   it('still applies and resets preferences when storage writes fail', async () => {
@@ -225,18 +350,24 @@ describe('theme preference persistence', () => {
     await user.click(screen.getByRole('button', { name: 'Customize' }))
 
     expect(screen.getByLabelText('Theme mode')).toHaveTextContent('dark')
-    expect(document.body).toHaveAttribute('data-theme-preset', 'rose-garden')
+    expect(screen.getByLabelText('Theme family')).toHaveTextContent(
+      'tokyonight'
+    )
+    expect(screen.getByLabelText('Theme flavor')).toHaveTextContent('storm')
+    expect(document.body).toHaveAttribute('data-theme-flavor', 'storm')
 
     await user.click(screen.getByRole('button', { name: 'Reset' }))
 
     expect(screen.getByLabelText('Theme mode')).toHaveTextContent('system')
-    expect(document.body).not.toHaveAttribute('data-theme-preset')
+    expect(screen.getByLabelText('Theme flavor')).toHaveTextContent(
+      'planetarium-day'
+    )
   })
 
   it('preserves saved theme preferences during frontend cache initialization', () => {
-    for (const [key, value] of Object.entries(savedPreferences)) {
-      localStorage.setItem(key, value)
-    }
+    localStorage.setItem(MIRROR_KEYS.family, 'catppuccin')
+    localStorage.setItem(MIRROR_KEYS.flavor, 'mocha')
+    localStorage.setItem(MIRROR_KEYS.mode, 'dark')
     localStorage.setItem('stale-ui-cache', 'old')
 
     initializeFrontendCache()
@@ -244,16 +375,121 @@ describe('theme preference persistence', () => {
     render(<ThemeFixture />)
 
     expect(screen.getByLabelText('Theme mode')).toHaveTextContent('dark')
-    expect(document.body).toHaveAttribute('data-theme-preset', 'rose-garden')
-    for (const [key, value] of Object.entries(savedPreferences)) {
-      expect(localStorage.getItem(key)).toBe(value)
-    }
+    expect(screen.getByLabelText('Theme family')).toHaveTextContent(
+      'catppuccin'
+    )
+    expect(screen.getByLabelText('Theme flavor')).toHaveTextContent('mocha')
+    expect(localStorage.getItem(MIRROR_KEYS.family)).toBe('catppuccin')
     expect(localStorage.getItem('stale-ui-cache')).toBeNull()
   })
 })
 
+describe('theme card motion preference', () => {
+  it('defaults to off and writes the body attribute without storing a key', () => {
+    render(<ThemeFixture />)
+
+    expect(document.body).toHaveAttribute('data-card-motion', 'off')
+    expect(localStorage.getItem(THEME_STORAGE_KEYS.motion)).toBeNull()
+  })
+
+  it('applies an opt-in immediately and restores it after remounting', async () => {
+    const user = userEvent.setup()
+    const first = render(<ThemeFixture />)
+
+    await user.click(screen.getByRole('button', { name: 'Card motion on' }))
+
+    expect(document.body).toHaveAttribute('data-card-motion', 'on')
+    expect(localStorage.getItem(THEME_STORAGE_KEYS.motion)).toBe('on')
+
+    first.unmount()
+    render(<ThemeFixture />)
+
+    expect(document.body).toHaveAttribute('data-card-motion', 'on')
+  })
+
+  it('clears the stored key when switching back to the default', async () => {
+    localStorage.setItem(THEME_STORAGE_KEYS.motion, 'on')
+    const user = userEvent.setup()
+    render(<ThemeFixture />)
+
+    expect(document.body).toHaveAttribute('data-card-motion', 'on')
+
+    await user.click(screen.getByRole('button', { name: 'Card motion off' }))
+
+    expect(document.body).toHaveAttribute('data-card-motion', 'off')
+    expect(localStorage.getItem(THEME_STORAGE_KEYS.motion)).toBeNull()
+  })
+
+  it('resets card motion to off and drops the key on a theme reset', async () => {
+    localStorage.setItem(THEME_STORAGE_KEYS.motion, 'on')
+    const user = userEvent.setup()
+    render(<ThemeFixture />)
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+
+    expect(document.body).toHaveAttribute('data-card-motion', 'off')
+    expect(localStorage.getItem(THEME_STORAGE_KEYS.motion)).toBeNull()
+  })
+})
+
+describe('theme family and flavor selection', () => {
+  it('keeps the current appearance when switching family', async () => {
+    const user = userEvent.setup()
+    render(<ThemeFixture />)
+
+    await user.click(screen.getByRole('button', { name: 'Catppuccin family' }))
+
+    expect(screen.getByLabelText('Theme family')).toHaveTextContent(
+      'catppuccin'
+    )
+    expect(screen.getByLabelText('Theme flavor')).toHaveTextContent('latte')
+    expect(screen.getByLabelText('Theme mode')).toHaveTextContent('system')
+  })
+
+  it('locks light mode when a light flavor is picked in dark mode', async () => {
+    localStorage.setItem(MIRROR_KEYS.family, 'catppuccin')
+    localStorage.setItem(MIRROR_KEYS.flavor, 'mocha')
+    localStorage.setItem(MIRROR_KEYS.mode, 'dark')
+    const user = userEvent.setup()
+    render(<ThemeFixture />)
+
+    expect(screen.getByLabelText('Theme mode')).toHaveTextContent('dark')
+
+    await user.click(screen.getByRole('button', { name: 'Latte flavor' }))
+
+    expect(screen.getByLabelText('Theme mode')).toHaveTextContent('light')
+    expect(screen.getByLabelText('Theme flavor')).toHaveTextContent('latte')
+    expect(document.documentElement).toHaveClass('light')
+    expect(readThemeCookie()).toEqual({
+      family: 'catppuccin',
+      flavor: 'latte',
+      mode: 'light',
+    })
+  })
+
+  it('locks dark mode when a dark-only flavor is picked', async () => {
+    const user = userEvent.setup()
+    render(<ThemeFixture />)
+
+    await user.click(screen.getByRole('button', { name: 'Frappe flavor' }))
+
+    expect(screen.getByLabelText('Theme mode')).toHaveTextContent('dark')
+    expect(screen.getByLabelText('Theme family')).toHaveTextContent(
+      'catppuccin'
+    )
+    expect(screen.getByLabelText('Theme flavor')).toHaveTextContent('frappe')
+    expect(document.documentElement).toHaveClass('dark')
+    expect(document.body).toHaveAttribute('data-theme-flavor', 'frappe')
+    expect(readThemeCookie()).toEqual({
+      family: 'catppuccin',
+      flavor: 'frappe',
+      mode: 'dark',
+    })
+  })
+})
+
 describe('theme font selection', () => {
-  it('keeps manually selected Sans after remounting and switching presets', async () => {
+  it('keeps a manually selected Sans font after remounting', async () => {
     const user = userEvent.setup()
     const first = render(<ThemeFixture />)
 
@@ -262,40 +498,22 @@ describe('theme font selection', () => {
     render(<ThemeFixture />)
 
     expect(document.body).toHaveAttribute('data-theme-font', 'sans')
-    expect(localStorage.getItem('newapi:theme:v1:font')).toBe('sans')
-
-    await user.click(screen.getByRole('button', { name: 'Anthropic preset' }))
-
-    expect(document.body).toHaveAttribute('data-theme-font', 'sans')
+    expect(localStorage.getItem(LEGACY_KEYS.font)).toBe('sans')
   })
 
   it('restores the browser font after selecting Auto and remounting', async () => {
-    localStorage.setItem('newapi:theme:v1:font', 'sans')
+    localStorage.setItem(LEGACY_KEYS.font, 'sans')
     const user = userEvent.setup()
     const first = render(<ThemeFixture />)
 
     await user.click(screen.getByRole('button', { name: 'Auto font' }))
 
     expect(document.body).toHaveAttribute('data-theme-font', 'system')
-    expect(localStorage.getItem('newapi:theme:v1:font')).toBeNull()
+    expect(localStorage.getItem(LEGACY_KEYS.font)).toBeNull()
 
     first.unmount()
     render(<ThemeFixture />)
 
     expect(document.body).toHaveAttribute('data-theme-font', 'system')
-  })
-
-  it('uses the preset font in Auto and restores the browser font on the default preset', async () => {
-    const user = userEvent.setup()
-    render(<ThemeFixture />)
-
-    await user.click(screen.getByRole('button', { name: 'Anthropic preset' }))
-
-    expect(document.body).toHaveAttribute('data-theme-font', 'serif')
-
-    await user.click(screen.getByRole('button', { name: 'Default preset' }))
-
-    expect(document.body).toHaveAttribute('data-theme-font', 'system')
-    expect(localStorage.getItem('newapi:theme:v1:font')).toBeNull()
   })
 })

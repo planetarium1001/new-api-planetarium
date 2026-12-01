@@ -212,7 +212,11 @@ export function MarketShareSection(props: MarketShareSectionProps) {
   const right = visible.slice(half)
 
   return (
-    <section className='bg-card overflow-hidden rounded-lg border'>
+    // 排行榜图表卡统一表面：换掉不跟随档位的 bg-card，改用卡片面 token。
+    <section
+      data-slot='rankings-card'
+      className='bg-surface-1 border-hairline rounded-card flex min-w-0 flex-col overflow-hidden border'
+    >
       {/* Chart block ----------------------------------------------------- */}
       <header className='px-5 py-4'>
         <h2 className='text-foreground inline-flex items-center gap-2 text-base font-semibold'>
@@ -245,7 +249,7 @@ export function MarketShareSection(props: MarketShareSectionProps) {
       </div>
 
       {/* Vendor list block ----------------------------------------------- */}
-      <div className='border-t'>
+      <div className='border-hairline border-t'>
         <header className='px-5 pt-4 pb-2'>
           <h3 className='text-foreground text-sm font-semibold'>
             {t('By model author')}

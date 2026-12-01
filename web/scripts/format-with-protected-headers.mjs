@@ -36,6 +36,7 @@ const excludedDirs = new Set([
   'build',
   'coverage',
   'dist',
+  'mockups',
   'node_modules',
 ])
 const headerExtensions = new Set([

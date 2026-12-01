@@ -29,7 +29,7 @@ import { cn } from '@/lib/utils'
 
 import { DataTableColumnHeader } from './column-header'
 import { isContentSizedColumn } from './content-sized-columns'
-import type { DataTableColumnClassName } from './types'
+import { isRightAlignedColumn, type DataTableColumnClassName } from './types'
 
 type DataTableHeaderProps<TData> = {
   table: TanstackTable<TData>
@@ -59,6 +59,8 @@ export function DataTableHeader<TData>({
               data-column-id={header.column.id}
               className={cn(
                 'relative',
+                isRightAlignedColumn(header.column.columnDef.meta) &&
+                  'text-right',
                 getColumnClassName?.(header.column.id, 'header')
               )}
               style={getHeaderSizeStyle(header, applyHeaderSize)}
@@ -267,11 +269,29 @@ function renderHeaderContent<TData>(header: Header<TData, unknown>) {
   // with DataTableColumnHeader so sorting works without boilerplate.
   // A function (including TanStack's default accessor-key fallback) is passed
   // through as-is. meta.label is kept as a fallback for legacy columns.
+  // Numeric columns right-align both the plain and the sortable header: the
+  // sortable variant lays its trigger out with flexbox, so it also needs
+  // `justify-end`.
+  const alignClassName = isRightAlignedColumn(meta)
+    ? 'justify-end text-right'
+    : undefined
   if (typeof headerDef === 'string') {
-    return <DataTableColumnHeader column={header.column} title={headerDef} />
+    return (
+      <DataTableColumnHeader
+        column={header.column}
+        title={headerDef}
+        className={alignClassName}
+      />
+    )
   }
   if (meta?.label) {
-    return <DataTableColumnHeader column={header.column} title={meta.label} />
+    return (
+      <DataTableColumnHeader
+        column={header.column}
+        title={meta.label}
+        className={alignClassName}
+      />
+    )
   }
   return flexRender(headerDef, header.getContext())
 }

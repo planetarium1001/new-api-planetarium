@@ -16,16 +16,32 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { dataScheme as vchartDefaultDataScheme } from '@visactor/vchart/esm/theme/color-scheme/builtin/default'
-
 import { MAX_CHART_TREND_POINTS } from '@/features/dashboard/constants'
 import type {
   QuotaDataItem,
   ProcessedChartData,
   ProcessedUserChartData,
 } from '@/features/dashboard/types'
+import { getChartPalette } from '@/lib/colors'
 import { getCurrencyDisplay } from '@/lib/currency'
+import { chartPieCornerRadiusPx } from '@/lib/theme-radius'
 import { formatChartTime, type TimeGranularity } from '@/lib/time'
+
+import {
+  DASHBOARD_CHART_LINE_WIDTH,
+  DASHBOARD_STACK_TOP_RADIUS,
+  buildDashboardPointSpec,
+  buildStackCornerRadius,
+  type StackSegmentFields,
+} from './chart-marks'
+import { resolveChartSurfaceStroke } from './chart-tokens'
+
+/** Fields of the stacked model-quota bar in `spec_line`. */
+const MODEL_STACK_FIELDS: StackSegmentFields = {
+  bucket: 'Time',
+  series: 'Model',
+  value: 'Usage',
+}
 
 type TFunction = (key: string) => string
 type TooltipLineItem = {
@@ -39,15 +55,28 @@ type TooltipLineItem = {
   shapeSize?: number
 }
 
-export function getDashboardChartColors(domainLength: number): string[] {
-  const scheme =
-    vchartDefaultDataScheme.find(
-      (item) => !item.maxDomainLength || domainLength <= item.maxDomainLength
-    ) ?? vchartDefaultDataScheme.at(-1)
-
-  return (scheme?.scheme ?? []).filter(
-    (color): color is string => typeof color === 'string'
+/** Palette colours for an ordinal chart domain, cycled through `--chart-1…8`. */
+export function getDashboardChartColors(
+  domainLength: number,
+  palette?: readonly string[]
+): string[] {
+  const colors = palette && palette.length > 0 ? palette : getChartPalette()
+  if (colors.length === 0) return []
+  return Array.from(
+    { length: Math.max(domainLength, 0) },
+    (_, index) => colors[index % colors.length]
   )
+}
+
+/**
+ * Palette to draw with: the active flavor's `--chart-1…8`.
+ *
+ * Chart libraries cannot read CSS tokens, so the caller that owns a theme
+ * subscription (`useChartPalette`) passes the resolved colours in; the token
+ * read here is the fallback for callers without one (tests, first paint).
+ */
+function resolveChartPalette(palette?: readonly string[]): string[] {
+  return palette && palette.length > 0 ? [...palette] : getChartPalette()
 }
 
 function renderQuotaCompat(rawQuota: number, digits = 4): string {
@@ -65,16 +94,26 @@ function renderQuotaCompat(rawQuota: number, digits = 4): string {
 }
 
 /**
- * Process and aggregate chart data
+ * Process and aggregate chart data into the dashboard's chart specs.
+ *
+ * `palette` is the active flavor's `--chart-1…8` palette (`useChartPalette`);
+ * leaving it out resolves the tokens here instead, which keeps the function
+ * usable — and testable — without a React tree. Every series colour in every
+ * spec comes from that palette, and every spec leaves VChart's built-in legend
+ * hidden: the dashboard draws the shared `ChartLegend` and filters the data.
  */
 export function processChartData(
   data: QuotaDataItem[],
   timeGranularity: TimeGranularity = 'day',
   t?: TFunction,
-  chartCornerRadius?: number
+  chartCornerRadius?: number,
+  palette?: readonly string[]
 ): ProcessedChartData {
   const tt: TFunction = t ?? ((x) => x)
   const otherLabel = tt('Other')
+  const chartPalette = resolveChartPalette(palette)
+  // Translucent card-face ring for hover/selected outlines (was opaque black).
+  const emphasisStroke = resolveChartSurfaceStroke()
 
   const formatInt = (value: number) =>
     Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(value)
@@ -143,6 +182,14 @@ export function processChartData(
   }
 
   if (!data || data.length === 0) {
+    // Same palette and the same "legend lives outside the canvas" contract as
+    // the populated specs, so switching between loading and data never swaps
+    // the chart's colour scheme.
+    const emptyColor = {
+      type: 'ordinal',
+      domain: [],
+      range: getDashboardChartColors(chartPalette.length, chartPalette),
+    }
     return {
       spec_pie: {
         type: 'pie',
@@ -151,7 +198,7 @@ export function processChartData(
         innerRadius: 0.5,
         padAngle: 0.6,
         valueField: 'value',
-        categoryField: 'type',
+        categoryField: 'Model',
         title: {
           visible: true,
           text: tt('Call Count Distribution'),
@@ -159,6 +206,7 @@ export function processChartData(
         },
         legends: { visible: false },
         label: { visible: false },
+        color: emptyColor,
         tooltip: {
           mark: {
             content: [],
@@ -172,7 +220,8 @@ export function processChartData(
         yField: 'Usage',
         seriesField: 'Model',
         stack: true,
-        legends: { visible: true, selectMode: 'single' },
+        legends: { visible: false },
+        color: emptyColor,
       },
       spec_area: {
         type: 'area',
@@ -181,7 +230,9 @@ export function processChartData(
         yField: 'Usage',
         seriesField: 'Model',
         stack: true,
-        legends: { visible: true, selectMode: 'single' },
+        legends: { visible: false },
+        color: emptyColor,
+        point: buildDashboardPointSpec(false),
       },
       spec_model_line: {
         type: 'area',
@@ -189,7 +240,9 @@ export function processChartData(
         xField: 'Time',
         yField: 'Count',
         seriesField: 'Model',
-        legends: { visible: true, selectMode: 'single' },
+        legends: { visible: false },
+        color: emptyColor,
+        point: buildDashboardPointSpec(false),
         title: {
           visible: true,
           text: tt('Call Trend'),
@@ -201,7 +254,8 @@ export function processChartData(
         xField: 'Model',
         yField: 'Count',
         seriesField: 'Model',
-        legends: { visible: true, selectMode: 'single' },
+        legends: { visible: false },
+        color: emptyColor,
         title: {
           visible: true,
           text: tt('Call Count Ranking'),
@@ -270,10 +324,12 @@ export function processChartData(
     .map(([time]) => time)
   const sortedModels = [...allModels].sort()
   const modelColorDomain = [...new Set([...sortedModels, otherLabel])]
-  const modelColorRange = getDashboardChartColors(modelColorDomain.length)
+  const modelColorRange = getDashboardChartColors(
+    modelColorDomain.length,
+    chartPalette
+  )
   const otherColor = modelColorRange[modelColorDomain.indexOf(otherLabel)]
-  const otherTooltipColor =
-    typeof otherColor === 'string' ? otherColor : '#FF8A00'
+  const otherTooltipColor = otherColor ?? chartPalette[0]
   const modelColor = {
     type: 'ordinal',
     domain: modelColorDomain,
@@ -315,7 +371,9 @@ export function processChartData(
   // Pie chart (model call count proportion)
   const pieValues = [...modelTotalsMap.entries()]
     .map(([model, stats]) => ({
-      type: model,
+      // `Model` is the series field of every model chart, so the legend
+      // selection survives switching between the pie and the trend tabs.
+      Model: model,
       value: Number(stats.count) || 0,
     }))
     .sort((a, b) => b.value - a.value)
@@ -463,27 +521,35 @@ export function processChartData(
       innerRadius: 0.5,
       padAngle: 0.6,
       valueField: 'value',
-      categoryField: 'type',
+      categoryField: 'Model',
       pie: {
-        style:
-          chartCornerRadius == null ? {} : { cornerRadius: chartCornerRadius },
+        // The arc mark only takes a scalar corner radius. Halve the measured
+        // `--radius-md` and clamp it to 2–6px: at `padAngle: 0.6` a larger
+        // corner makes the sectors bite into their gap, and the 6px fallback
+        // keeps the first frame identical to the settled default theme.
+        style: {
+          cornerRadius: chartPieCornerRadiusPx(chartCornerRadius),
+        },
+        // A translucent card-face ring separates the sector from its
+        // neighbours in every flavor; it used to be opaque black.
         state: {
-          hover: { outerRadius: 0.85, stroke: '#000', lineWidth: 1 },
-          selected: { outerRadius: 0.85, stroke: '#000', lineWidth: 1 },
+          hover: { outerRadius: 0.85, stroke: emphasisStroke, lineWidth: 1 },
+          selected: { outerRadius: 0.85, stroke: emphasisStroke, lineWidth: 1 },
         },
       },
       title: {
         visible: true,
         text: tt('Call Count Distribution'),
       },
-      legends: { visible: true, orient: 'left' },
+      // Legend is drawn by the shared `ChartLegend` above the canvas.
+      legends: { visible: false },
       label: { visible: true },
       color: modelColor,
       tooltip: {
         mark: {
           content: [
             {
-              key: (datum: Record<string, unknown>) => datum?.type,
+              key: (datum: Record<string, unknown>) => datum?.Model,
               value: (datum: Record<string, unknown>) =>
                 formatInt(Number(datum?.value) || 0),
             },
@@ -500,11 +566,28 @@ export function processChartData(
       yField: 'Usage',
       seriesField: 'Model',
       stack: true,
-      legends: { visible: true, selectMode: 'single' },
+      legends: { visible: false },
       color: modelColor,
       bar: {
+        // VChart stacks a bucket's rows in datum order, so the last positive
+        // row of each `Time` is the visible top segment. Only that segment gets
+        // [top-left, top-right] corners; rounding every segment turned the
+        // stacks into detached capsules, and `stackCornerRadius` would round
+        // the whole silhouette and lift the bottom corners off the axis.
+        //
+        // The callback resolves the top from the rows VChart is painting, not
+        // from a set frozen here: the legend hides series after this spec is
+        // built (`filterChartSpec`), and a stale set left the new top segment
+        // square (0.0.7 regression).
+        style: {
+          cornerRadius: buildStackCornerRadius(
+            lineValues,
+            MODEL_STACK_FIELDS,
+            DASHBOARD_STACK_TOP_RADIUS
+          ),
+        },
         state: {
-          hover: { stroke: '#000', lineWidth: 1 },
+          hover: { stroke: emphasisStroke, lineWidth: 1 },
         },
       },
       tooltip: {
@@ -538,7 +621,7 @@ export function processChartData(
       yField: 'Usage',
       seriesField: 'Model',
       stack: false,
-      legends: { visible: true, selectMode: 'single' },
+      legends: { visible: false },
       color: modelColor,
       tooltip: {
         mark: {
@@ -571,11 +654,11 @@ export function processChartData(
       },
       line: {
         style: {
-          lineWidth: 2,
+          lineWidth: DASHBOARD_CHART_LINE_WIDTH,
           curveType: 'monotone',
         },
       },
-      point: { visible: false },
+      point: buildDashboardPointSpec(false),
       background: { fill: 'transparent' },
       animation: true,
     },
@@ -586,7 +669,7 @@ export function processChartData(
       yField: 'Count',
       seriesField: 'Model',
       stack: false,
-      legends: { visible: true, selectMode: 'single' },
+      legends: { visible: false },
       color: modelColor,
       title: {
         visible: true,
@@ -649,11 +732,11 @@ export function processChartData(
       },
       line: {
         style: {
-          lineWidth: 2,
+          lineWidth: DASHBOARD_CHART_LINE_WIDTH,
           curveType: 'monotone',
         },
       },
-      point: { visible: false },
+      point: buildDashboardPointSpec(false),
       background: { fill: 'transparent' },
       animation: true,
     },
@@ -663,7 +746,7 @@ export function processChartData(
       xField: 'Model',
       yField: 'Count',
       seriesField: 'Model',
-      legends: { visible: true, selectMode: 'single' },
+      legends: { visible: false },
       color: modelColor,
       title: {
         visible: true,
@@ -671,7 +754,7 @@ export function processChartData(
       },
       bar: {
         state: {
-          hover: { stroke: '#000', lineWidth: 1 },
+          hover: { stroke: emphasisStroke, lineWidth: 1 },
         },
       },
       tooltip: {
@@ -693,30 +776,28 @@ export function processChartData(
   }
 }
 
-const USER_COLORS = [
-  '#5B8FF9',
-  '#5AD8A6',
-  '#F6BD16',
-  '#E8684A',
-  '#6DC8EC',
-  '#9270CA',
-  '#FF9D4D',
-  '#269A99',
-  '#FF99C3',
-  '#5D7092',
-]
-
+/**
+ * Process the per-user quota data into the dashboard's user chart specs.
+ *
+ * `palette` carries the active flavor's `--chart-1…8` (see `processChartData`);
+ * the ranking and the trend share one name→colour map, so a user keeps the same
+ * colour in both charts and the legend dot matches the marks.
+ */
 export function processUserChartData(
   data: QuotaDataItem[],
   timeGranularity: TimeGranularity = 'day',
   t?: TFunction,
-  limit = 10
+  limit = 10,
+  palette?: readonly string[]
 ): ProcessedUserChartData {
   const tt: TFunction = t ?? ((x) => x)
+  const chartPalette = resolveChartPalette(palette)
+  const emphasisStroke = resolveChartSurfaceStroke()
   const { config } = getCurrencyDisplay()
   const quotaPerUnit = config.quotaPerUnit
 
   const formatVal = (raw: number) => renderQuotaCompat(raw, 2)
+  const emptyColors = getDashboardChartColors(limit, chartPalette)
 
   const emptyResult: ProcessedUserChartData = {
     spec_user_rank: {
@@ -732,7 +813,7 @@ export function processUserChartData(
         subtext: tt('No data available'),
       },
       legends: { visible: false },
-      color: { type: 'ordinal', range: USER_COLORS },
+      color: { type: 'ordinal', domain: [], range: emptyColors },
       background: { fill: 'transparent' },
     },
     spec_user_trend: {
@@ -746,9 +827,9 @@ export function processUserChartData(
         text: tt('User Consumption Trend'),
         subtext: tt('No data available'),
       },
-      legends: { visible: true, selectMode: 'single' },
-      color: { type: 'ordinal', range: USER_COLORS },
-      point: { visible: false },
+      legends: { visible: false },
+      color: { type: 'ordinal', domain: [], range: emptyColors },
+      point: buildDashboardPointSpec(false),
       background: { fill: 'transparent' },
     },
   }
@@ -773,9 +854,10 @@ export function processUserChartData(
     Usage: Number((quota / quotaPerUnit).toFixed(4)),
   }))
 
+  const userColors = getDashboardChartColors(topUsers.length, chartPalette)
   const userColorMap = topUsers.reduce<Record<string, string>>(
     (acc, user, i) => {
-      acc[user] = USER_COLORS[i % USER_COLORS.length]
+      acc[user] = userColors[i]
       return acc
     },
     {}
@@ -835,7 +917,7 @@ export function processUserChartData(
       },
       legends: { visible: false },
       bar: {
-        state: { hover: { stroke: '#000', lineWidth: 1 } },
+        state: { hover: { stroke: emphasisStroke, lineWidth: 1 } },
       },
       label: {
         visible: true,
@@ -889,7 +971,7 @@ export function processUserChartData(
         text: tt('User Consumption Trend'),
         subtext: `${tt('Total:')} ${formatVal(totalQuota)}`,
       },
-      legends: { visible: true, selectMode: 'single' },
+      legends: { visible: false },
       axes: [
         { orient: 'bottom', type: 'band' },
         {
@@ -949,11 +1031,11 @@ export function processUserChartData(
       },
       line: {
         style: {
-          lineWidth: 2,
+          lineWidth: DASHBOARD_CHART_LINE_WIDTH,
           curveType: 'monotone',
         },
       },
-      point: { visible: false },
+      point: buildDashboardPointSpec(false),
       color: { specified: userColorMap },
       background: { fill: 'transparent' },
       animation: true,

@@ -109,7 +109,7 @@ function buildChatSample(lang: Lang, ctx: SampleContext): string {
       `curl ${url} \\`,
       `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
       `  -H "Content-Type: application/json" \\`,
-      `  -d '${bodyJson.replace(/\n/g, '\n     ')}'`,
+      `  -d '${bodyJson.replaceAll('\n', '\n     ')}'`,
     ].join('\n')
   }
 
@@ -177,7 +177,7 @@ function buildAnthropicSample(lang: Lang, ctx: SampleContext): string {
       `  -H "x-api-key: $${ctx.apiKeyEnv}" \\`,
       `  -H "anthropic-version: 2023-06-01" \\`,
       `  -H "Content-Type: application/json" \\`,
-      `  -d '${body.replace(/\n/g, '\n     ')}'`,
+      `  -d '${body.replaceAll('\n', '\n     ')}'`,
     ].join('\n')
   }
   if (lang === 'python') {
@@ -249,7 +249,7 @@ function buildGeminiSample(lang: Lang, ctx: SampleContext): string {
     return [
       `curl '${url}' \\`,
       `  -H 'Content-Type: application/json' \\`,
-      `  -d '${body.replace(/\n/g, '\n     ')}'`,
+      `  -d '${body.replaceAll('\n', '\n     ')}'`,
     ].join('\n')
   }
   if (lang === 'python') {
@@ -299,7 +299,7 @@ function buildEmbeddingSample(lang: Lang, ctx: SampleContext): string {
       `curl ${url} \\`,
       `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
       `  -H "Content-Type: application/json" \\`,
-      `  -d '${body.replace(/\n/g, '\n     ')}'`,
+      `  -d '${body.replaceAll('\n', '\n     ')}'`,
     ].join('\n')
   }
   if (lang === 'python') {
@@ -365,7 +365,7 @@ function buildImageSample(lang: Lang, ctx: SampleContext): string {
       `curl ${url} \\`,
       `  -H "Authorization: Bearer $${ctx.apiKeyEnv}" \\`,
       `  -H "Content-Type: application/json" \\`,
-      `  -d '${body.replace(/\n/g, '\n     ')}'`,
+      `  -d '${body.replaceAll('\n', '\n     ')}'`,
     ].join('\n')
   }
   if (lang === 'python') {
@@ -430,8 +430,9 @@ function buildSample(
 ): string {
   if (endpointType === 'anthropic') return buildAnthropicSample(lang, ctx)
   if (endpointType === 'gemini') return buildGeminiSample(lang, ctx)
-  if (endpointType === 'embeddings' || endpointType === 'jina-rerank')
+  if (endpointType === 'embeddings' || endpointType === 'jina-rerank') {
     return buildEmbeddingSample(lang, ctx)
+  }
   if (endpointType === 'image-generation') return buildImageSample(lang, ctx)
   return buildChatSample(lang, ctx)
 }
@@ -502,7 +503,7 @@ function CodeSamplesSection(props: {
       <div className='flex flex-wrap items-center gap-2'>
         {endpoints.length > 1 && (
           <Tabs value={endpointType} onValueChange={setEndpointType}>
-            <TabsList className='bg-muted/40 h-8 p-0.5'>
+            <TabsList className='bg-surface-2 h-8 p-0.5'>
               {endpoints.map((ep) => (
                 <TabsTrigger
                   key={ep.type}
@@ -521,7 +522,7 @@ function CodeSamplesSection(props: {
           onValueChange={(v) => setLang(v as Lang)}
           className='ml-auto'
         >
-          <TabsList className='bg-muted/40 h-8 p-0.5'>
+          <TabsList className='bg-surface-2 h-8 p-0.5'>
             {(Object.keys(LANG_LABELS) as Lang[]).map((l) => (
               <TabsTrigger key={l} value={l} className='h-7 px-2.5 text-xs'>
                 {LANG_LABELS[l]}
@@ -532,7 +533,16 @@ function CodeSamplesSection(props: {
       </div>
 
       <div className='mt-3'>
-        <CodeBlock code={code} language={LANG_HIGHLIGHT[lang]}>
+        {/* The editor's content box has no left padding of its own (CodeMirror
+            only pads the right side), so code text sat flush against the frame
+            border. These arbitrary variants pad the CodeMirror content node
+            itself: the code text gains the same breathing room while the frame
+            keeps its left edge aligned with the section title. */}
+        <CodeBlock
+          className='[&_.cm-content]:py-5! [&_.cm-content]:pl-6!'
+          code={code}
+          language={LANG_HIGHLIGHT[lang]}
+        >
           <CodeBlockCopyButton />
         </CodeBlock>
       </div>
@@ -552,6 +562,13 @@ function CodeSamplesSection(props: {
 // Supported parameters table
 // ---------------------------------------------------------------------------
 
+// Parameter rows read as one line of values (name / type / default / one-line
+// description), so their cells are centred vertically. The classes stay local
+// on purpose: `staticDataTableClassNames` is shared by every static table and
+// keeps `align-top` for the long, wrapping cells elsewhere.
+const PARAMETER_CELL = 'py-2.5 align-middle'
+const PARAMETER_DESCRIPTION_CELL = 'text-muted-foreground py-2.5 align-middle'
+
 function SupportedParametersSection(props: { model: PricingModel }) {
   const { t } = useTranslation()
   const params = useMemo(
@@ -569,13 +586,13 @@ function SupportedParametersSection(props: { model: PricingModel }) {
         headerRowClassName={tableStyles.mutedHeaderRow}
         data={params}
         getRowKey={(param) => param.name}
-        getRowClassName={() => 'hover:bg-muted/20'}
+        getRowClassName={() => 'hover:bg-surface-2'}
         columns={[
           {
             id: 'parameter',
             header: t('Parameter'),
             className: 'h-9 w-44',
-            cellClassName: tableStyles.topCell,
+            cellClassName: PARAMETER_CELL,
             cell: (p) => (
               <div className='flex items-center gap-1.5'>
                 <code className='font-mono text-sm font-medium'>{p.name}</code>
@@ -594,7 +611,7 @@ function SupportedParametersSection(props: { model: PricingModel }) {
             id: 'type',
             header: t('Type'),
             className: 'h-9 w-24',
-            cellClassName: tableStyles.topCell,
+            cellClassName: PARAMETER_CELL,
             cell: (p) => (
               <Badge
                 variant='secondary'
@@ -608,14 +625,14 @@ function SupportedParametersSection(props: { model: PricingModel }) {
             id: 'range',
             header: t('Default / range'),
             className: 'h-9 w-32',
-            cellClassName: tableStyles.topCell,
+            cellClassName: PARAMETER_CELL,
             cell: (p) => <ParamRangeCell param={p} />,
           },
           {
             id: 'description',
             header: t('Description'),
             className: 'h-9',
-            cellClassName: tableStyles.topMutedCell,
+            cellClassName: PARAMETER_DESCRIPTION_CELL,
             cell: (p) => t(p.descriptionKey),
           },
         ]}
@@ -658,7 +675,7 @@ function ParamRangeCell(props: { param: SupportedParameter }) {
       </div>
     )
   }
-  return <span className='text-muted-foreground/60 text-sm'>—</span>
+  return <span className='text-muted-foreground text-sm'>—</span>
 }
 
 // ---------------------------------------------------------------------------
@@ -679,7 +696,7 @@ function RateLimitsSection(props: { model: PricingModel }) {
         headerRowClassName={tableStyles.mutedHeaderRow}
         data={limits}
         getRowKey={(limit) => limit.group}
-        getRowClassName={() => 'hover:bg-muted/20'}
+        getRowClassName={() => 'hover:bg-surface-2'}
         columns={[
           {
             id: 'group',
@@ -729,7 +746,7 @@ function AuthSection() {
   return (
     <section>
       <SectionTitle icon={KeyRound}>{t('Authentication')}</SectionTitle>
-      <div className='border-border/60 bg-muted/20 flex items-start gap-2 rounded-lg border p-3'>
+      <div className='border-hairline bg-surface-2 flex items-start gap-2 rounded-xl border p-3'>
         <ChevronRight className='text-muted-foreground mt-0.5 size-3.5 shrink-0' />
         <div className='space-y-1.5 text-xs leading-relaxed'>
           <p>
@@ -763,7 +780,16 @@ export function ModelDetailsApi(props: {
   endpointMap: Record<string, { path?: string; method?: string }>
 }) {
   return (
-    <div className='space-y-6'>
+    // Centre the tab on a readable measure: on the full-width model page the
+    // code samples, auth note and tables used to stretch edge to edge (the
+    // drawer is already width-capped, this keeps that same breathing room).
+    // `px-2 sm:px-4` is the shared horizontal gutter for every child below, so
+    // section titles, the code block, the auth note and the tables all start on
+    // the same left edge (星枢 0.0.8 R2: the API tab read too close to the edge).
+    <div
+      data-slot='model-details-api'
+      className='mx-auto w-full max-w-4xl space-y-6 px-2 sm:px-4'
+    >
       <CodeSamplesSection model={props.model} endpointMap={props.endpointMap} />
       <AuthSection />
       <SupportedParametersSection model={props.model} />
@@ -783,7 +809,7 @@ function SectionTitle(props: {
   const Icon = props.icon
   return (
     <h3 className='text-foreground mb-3 flex items-center gap-1.5 text-sm font-semibold'>
-      <Icon className='text-muted-foreground/70 size-3.5' />
+      <Icon className='text-muted-foreground size-3.5' />
       {props.children}
     </h3>
   )

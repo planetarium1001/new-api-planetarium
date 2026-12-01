@@ -23,14 +23,15 @@ import { useTranslation } from 'react-i18next'
 import { PublicLayout } from '@/components/layout'
 import { RichContent } from '@/components/rich-content'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useStatus } from '@/hooks/use-status'
 import { isHttpUrl, isLikelyHtml } from '@/lib/content-format'
 import { requireServerSuccess } from '@/lib/server-error-message'
 
 import { getAboutContent } from './api'
+import { ForkNotice } from './components/fork-notice'
 
 function EmptyAboutState() {
   const { t } = useTranslation()
-  const currentYear = new Date().getFullYear()
 
   return (
     <div className='flex min-h-[60vh] items-center justify-center p-8'>
@@ -58,43 +59,9 @@ function EmptyAboutState() {
               {t('https://github.com/QuantumNous/new-api')}
             </a>
           </p>
-          <p className='text-muted-foreground'>
-            <a
-              href='https://github.com/QuantumNous/new-api'
-              target='_blank'
-              rel='noopener noreferrer'
-              className='text-primary hover:underline'
-            >
-              {t('NewAPI')}
-            </a>{' '}
-            © {currentYear}{' '}
-            <a
-              href='https://github.com/QuantumNous'
-              target='_blank'
-              rel='noopener noreferrer'
-              className='text-primary hover:underline'
-            >
-              {t('QuantumNous')}
-            </a>{' '}
-            {t('| Based on')}{' '}
-            <a
-              href='https://github.com/songquanpeng/one-api'
-              target='_blank'
-              rel='noopener noreferrer'
-              className='text-primary hover:underline'
-            >
-              {t('One API')}
-            </a>{' '}
-            © 2023{' '}
-            <a
-              href='https://github.com/songquanpeng'
-              target='_blank'
-              rel='noopener noreferrer'
-              className='text-primary hover:underline'
-            >
-              {t('JustSong')}
-            </a>
-          </p>
+          {/* Upstream / One API attribution is rendered by `ForkNotice`, which
+              always renders below the admin content (PRD ac-10: New API and One
+              API notices must not depend on the admin-configured about text). */}
           <p className='text-muted-foreground'>
             {t('This project must be used in compliance with the')}{' '}
             <a
@@ -115,6 +82,10 @@ function EmptyAboutState() {
 
 export function About() {
   const { t } = useTranslation()
+  // The AGPL source entry shows the version this deployment actually runs
+  // (`/api/status` serves `common.Version`), so the page and the footer agree
+  // on the source anchor. It falls back to the release tag while loading.
+  const { status } = useStatus()
   const { data, isLoading } = useQuery({
     queryKey: ['about-content'],
     queryFn: async () => requireServerSuccess(await getAboutContent()),
@@ -142,6 +113,7 @@ export function About() {
     return (
       <PublicLayout>
         <EmptyAboutState />
+        <ForkNotice runtimeVersion={status?.version} />
       </PublicLayout>
     )
   }
@@ -168,6 +140,7 @@ export function About() {
           content={rawContent}
           className='prose-neutral dark:prose-invert max-w-none'
         />
+        <ForkNotice runtimeVersion={status?.version} />
       </PublicLayout>
     )
   }
@@ -181,6 +154,7 @@ export function About() {
           className='prose-neutral dark:prose-invert max-w-none'
         />
       </div>
+      <ForkNotice runtimeVersion={status?.version} />
     </PublicLayout>
   )
 }

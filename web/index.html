@@ -1,41 +1,338 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="google" content="notranslate" />
 
     <!-- Primary Meta Tags -->
-    <title>New API</title>
-    <meta name="title" content="New API" />
+    <title>Planetarium 星枢 · 统一模型网关</title>
+    <meta name="title" content="Planetarium 星枢 · 统一模型网关" />
     <meta
       name="description"
-      content="Unified AI API gateway and admin dashboard."
+      content="星散成流，汇而成枢。统一入口、就近路由、故障转移与用量清明的模型网关。"
+    />
+    <!-- No bundled favicon here: rsbuild injects `public/favicon.ico` below, and
+         the admin console's Logo URL replaces it at runtime. Fork-private
+         artwork must not ship in the repo. -->
+
+    <!-- Open Graph / social preview. Text-only: a preview image would have to
+         name one deployment's icon URL in the source, so ships no image tags
+         and lets each deployment keep its own domain out of the document head. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Planetarium 星枢" />
+    <meta property="og:title" content="Planetarium 星枢 · 统一模型网关" />
+    <meta
+      property="og:description"
+      content="星散成流，汇而成枢。统一入口、就近路由、故障转移与用量清明的模型网关。"
+    />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Planetarium 星枢 · 统一模型网关" />
+    <meta
+      name="twitter:description"
+      content="星散成流，汇而成枢。统一入口、就近路由、故障转移与用量清明的模型网关。"
     />
 
-    <meta name="theme-color" content="#fff" />
-    <!-- Resolve the theme before first paint so the page never flashes light
-         and one-shot detectors (e.g. Dark Reader) see the real theme.
-         Keep in sync with ThemeProvider and THEME_STORAGE_KEYS.mode. -->
+    <!-- Resolved by the first-paint script below (active flavor canvas). -->
+    <meta name="theme-color" content="#0b0f1a" />
+
+    <!--
+      First-paint theme: resolve the family/flavor/mode triple before the app CSS
+      and bundle load so the document never flashes the wrong appearance.
+
+      Order: cookie `planetarium_llm_theme` (JSON) → localStorage mirror
+      `newapi:theme:v2:*` → prefers-color-scheme. Keep FLAVORS/FAMILIES in sync
+      with `web/src/lib/theme-customization.ts`.
+
+      The attributes are put on <html> because <body> does not exist yet; the
+      provider mirrors the same attributes on <body> at runtime, and
+      `theme-presets.css` keys its flavor tokens on <html>.
+    -->
     <script>
       ;(function () {
-        var theme = 'system'
-        try {
-          theme = localStorage.getItem('newapi:theme:v1:mode') || 'system'
-        } catch (e) {}
-        if (theme !== 'dark' && theme !== 'light') {
-          theme = window.matchMedia('(prefers-color-scheme: dark)').matches
-            ? 'dark'
-            : 'light'
+        // flavor → [family, mode]; families → [lightFlavor, darkFlavor]
+        var FLAVORS = {
+          'planetarium-day': ['planetarium', 'light'],
+          'planetarium-night': ['planetarium', 'dark'],
+          latte: ['catppuccin', 'light'],
+          frappe: ['catppuccin', 'dark'],
+          macchiato: ['catppuccin', 'dark'],
+          mocha: ['catppuccin', 'dark'],
+          day: ['tokyonight', 'light'],
+          storm: ['tokyonight', 'dark'],
+          night: ['tokyonight', 'dark'],
+          moon: ['tokyonight', 'dark'],
+          'terracotta-day': ['terracotta', 'light'],
+          'terracotta-night': ['terracotta', 'dark'],
         }
-        document.documentElement.classList.add(theme)
+        var FAMILIES = {
+          planetarium: ['planetarium-day', 'planetarium-night'],
+          catppuccin: ['latte', 'mocha'],
+          tokyonight: ['day', 'night'],
+          terracotta: ['terracotta-day', 'terracotta-night'],
+        }
+        // Canvas colour per flavor, mirrored on `<meta name="theme-color">`.
+        var CANVAS = {
+          'planetarium-day': '#f6f3ec',
+          'planetarium-night': '#0b0f1a',
+          latte: '#eff1f5',
+          frappe: '#303446',
+          macchiato: '#24273a',
+          mocha: '#1e1e2e',
+          day: '#e1e2e7',
+          storm: '#24283b',
+          night: '#1a1b26',
+          moon: '#222436',
+          'terracotta-day': '#efeeec',
+          'terracotta-night': '#1b1a18',
+        }
+        var K = {
+          family: 'newapi:theme:v2:family',
+          flavor: 'newapi:theme:v2:flavor',
+          mode: 'newapi:theme:v2:mode',
+          legacyMode: 'newapi:theme:v1:mode',
+        }
+        var record = null
+        try {
+          var share = document.cookie.match(
+            /(?:^|; )planetarium_llm_theme=([^;]*)/
+          )
+          if (share) record = JSON.parse(decodeURIComponent(share[1]))
+        } catch (e) {
+          record = null
+        }
+        if (!record || typeof record !== 'object') {
+          try {
+            record = {
+              family: localStorage.getItem(K.family),
+              flavor: localStorage.getItem(K.flavor),
+              mode: localStorage.getItem(K.mode),
+            }
+          } catch (e2) {
+            record = null
+          }
+        }
+        var mode = record && record.mode
+        if (mode !== 'system' && mode !== 'light' && mode !== 'dark') {
+          var legacyMode = null
+          try {
+            legacyMode = localStorage.getItem(K.legacyMode)
+          } catch (e3) {}
+          mode =
+            legacyMode === 'light' || legacyMode === 'dark'
+              ? legacyMode
+              : 'system'
+        }
+        var family =
+          record && FAMILIES[record.family] ? record.family : 'planetarium'
+        var systemPrefersDark = false
+        try {
+          systemPrefersDark = matchMedia('(prefers-color-scheme: dark)').matches
+        } catch (e4) {}
+        var appearance =
+          mode === 'system' ? (systemPrefersDark ? 'dark' : 'light') : mode
+        var flavor = record && FLAVORS[record.flavor] ? record.flavor : null
+        if (
+          !flavor ||
+          FLAVORS[flavor][0] !== family ||
+          FLAVORS[flavor][1] !== appearance
+        ) {
+          flavor = FAMILIES[family][appearance === 'dark' ? 1 : 0]
+        }
+        var root = document.documentElement
+        root.setAttribute('data-theme-family', family)
+        root.setAttribute('data-theme-flavor', flavor)
+        root.classList.add(appearance)
+        var meta = document.querySelector('meta[name="theme-color"]')
+        if (meta) meta.setAttribute('content', CANVAS[flavor])
       })()
     </script>
+
+    <!-- Brand loading mark: shown after a short delay, removed once React has
+         painted (or after 10s as a safety net). Inline so it styles the first
+         frame before the app CSS bundle loads. -->
+    <style>
+      #app-loading {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #0b0f1a;
+        color: #e9ecf5;
+      }
+      html.light #app-loading {
+        background: #f6f3ec;
+        color: #191c24;
+      }
+      .app-loading-mark {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.6875rem;
+        opacity: 0;
+        transform: translateY(0.5rem);
+        filter: blur(6px);
+      }
+      #app-loading.is-ready .app-loading-mark {
+        opacity: 1;
+        transform: none;
+        filter: none;
+        transition:
+          opacity 0.5s ease,
+          transform 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+          filter 0.6s ease;
+      }
+      /* The first-paint mark is pure CSS — a lit core inside a tilted orbit
+         ring — so the first frame requests no image and no private artwork
+         ships in the bundle. Same 2.5rem footprint as the old logo slot. */
+      .app-loading-orb {
+        --orb-core: #fff2f8;
+        --orb-ring: rgba(244, 167, 199, 0.5);
+        --orb-glow: rgba(244, 167, 199, 0.45);
+        position: relative;
+        display: block;
+        width: 2.5rem;
+        height: 2.5rem;
+        background: radial-gradient(
+          circle at 50% 50%,
+          var(--orb-glow) 0%,
+          transparent 70%
+        );
+      }
+      html.light .app-loading-orb {
+        --orb-core: #b32f70;
+        --orb-ring: rgba(194, 58, 124, 0.4);
+        --orb-glow: rgba(194, 58, 124, 0.22);
+      }
+      /* Tilted orbit ring: sized explicitly instead of `scaleY`, so the 1px
+         stroke stays 1px on every edge. */
+      .app-loading-orb::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 2rem;
+        height: 1.25rem;
+        margin: -0.625rem 0 0 -1rem;
+        border: 1px solid var(--orb-ring);
+        border-radius: 50%;
+        transform: rotate(-22deg);
+      }
+      .app-loading-orb::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 0.75rem;
+        height: 0.75rem;
+        margin: -0.375rem 0 0 -0.375rem;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          var(--orb-core) 0%,
+          var(--orb-core) 46%,
+          var(--orb-glow) 100%
+        );
+        box-shadow: 0 0 0.5rem var(--orb-glow);
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        /* Only the ring breathes: the core stays fully lit, so a fast load
+           never catches the mark at a dimmed phase. */
+        .app-loading-orb::before {
+          animation: app-loading-orb-ring 3.2s ease-in-out infinite;
+        }
+      }
+      @keyframes app-loading-orb-ring {
+        0%,
+        100% {
+          opacity: 0.55;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+      .app-loading-name {
+        font-family:
+          'Songti SC', 'STSong', 'Noto Serif SC', 'Source Han Serif SC', serif;
+        font-size: 1.5rem;
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: 0.32em;
+        padding-left: 0.32em;
+      }
+      .app-loading-kicker {
+        font-size: 0.5625rem;
+        font-weight: 500;
+        line-height: 1;
+        letter-spacing: 0.5em;
+        text-transform: uppercase;
+        opacity: 0.55;
+        padding-left: 0.5em;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .app-loading-mark,
+        #app-loading.is-ready .app-loading-mark {
+          opacity: 1;
+          transform: none;
+          filter: none;
+          transition: none;
+        }
+      }
+    </style>
     <!--umami-->
     <!--Google Analytics-->
   </head>
 
   <body>
+    <div id="app-loading" aria-hidden="true">
+      <div class="app-loading-mark">
+        <span class="app-loading-orb"></span>
+        <span class="app-loading-name">星枢</span>
+        <span class="app-loading-kicker">Planetarium</span>
+      </div>
+    </div>
+    <!-- Mirror the resolved flavor onto <body> before React mounts: the head
+         script can only touch <html>, and feature sections (home/auth) style
+         themselves through body[data-theme-family][data-theme-flavor]. -->
+    <script>
+      ;(function () {
+        var root = document.documentElement
+        var body = document.body
+        if (!body) return
+        var family = root.getAttribute('data-theme-family')
+        var flavor = root.getAttribute('data-theme-flavor')
+        if (family) body.setAttribute('data-theme-family', family)
+        if (flavor) body.setAttribute('data-theme-flavor', flavor)
+      })()
+    </script>
     <div id="root" translate="no" class="notranslate"></div>
+    <script>
+      ;(function () {
+        var loading = document.getElementById('app-loading')
+        var root = document.getElementById('root')
+        if (!loading || !root) return
+        var reveal = setTimeout(function () {
+          loading.classList.add('is-ready')
+        }, 150)
+        var fallback = setTimeout(remove, 10000)
+        function remove() {
+          clearTimeout(reveal)
+          clearTimeout(fallback)
+          if (loading && loading.parentNode)
+            loading.parentNode.removeChild(loading)
+          loading = null
+          if (observer) observer.disconnect()
+        }
+        var observer = null
+        if (typeof MutationObserver === 'function') {
+          observer = new MutationObserver(function () {
+            if (root.childElementCount > 0) remove()
+          })
+          observer.observe(root, { childList: true })
+        }
+      })()
+    </script>
   </body>
 </html>

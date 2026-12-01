@@ -228,6 +228,7 @@ export function HeroTerminalDemo(props: HeroTerminalDemoProps) {
             return (
               <button
                 key={item.id}
+                type='button'
                 onClick={() => handleSelect(index)}
                 className={cn(
                   'relative -mb-px flex items-center gap-1.5 border-b-2 px-2.5 py-2.5 text-[11px] font-medium tracking-wide transition-colors sm:px-3 sm:text-xs',
@@ -342,8 +343,8 @@ function RequestBlock(props: { demo: ApiDemoConfig; transitioning: boolean }) {
         <CodeLine indent={2}>
           <Flag>-d</Flag> <StringText>&apos;{'{'}</StringText>
         </CodeLine>
-        {demo.request.map((line, i) => (
-          <CodeLine key={i} indent={4}>
+        {demo.request.map((line) => (
+          <CodeLine key={line} indent={4}>
             {renderJsonLine(line)}
           </CodeLine>
         ))}
@@ -372,8 +373,8 @@ function ResponseBlock(props: { demo: ApiDemoConfig; transitioning: boolean }) {
           transitioning ? 'opacity-0' : 'opacity-100'
         )}
       >
-        {demo.response.map((line, i) => (
-          <CodeLine key={i}>{renderResponseLine(line, demo)}</CodeLine>
+        {demo.response.map((line) => (
+          <CodeLine key={line}>{renderResponseLine(line, demo)}</CodeLine>
         ))}
       </div>
     </div>
@@ -391,6 +392,23 @@ function SectionLabel(props: { children: ReactNode }) {
 const STRING_RE = /"[^"]*"/g
 const PLACEHOLDER_RE = /<[a-z]+>/gi
 
+/**
+ * Build keys for the tokenized demo lines. The rendered text is static, so the
+ * segment content identifies it; repeated content (for example the two
+ * `"text"` strings on one Claude line) gets an occurrence suffix to stay
+ * unique.
+ */
+function createSegmentKey() {
+  const occurrences = new Map<string, number>()
+
+  return (kind: string, content: string) => {
+    const base = `${kind}:${content}`
+    const occurrence = (occurrences.get(base) ?? 0) + 1
+    occurrences.set(base, occurrence)
+    return `${base}#${occurrence}`
+  }
+}
+
 function renderJsonLine(line: string): ReactNode {
   if (!line.trim()) return <Muted> </Muted>
   return tokenize(line)
@@ -400,41 +418,49 @@ function renderResponseLine(line: string, demo: ApiDemoConfig): ReactNode {
   if (!line.trim()) return <Muted> </Muted>
 
   const segments: ReactNode[] = []
+  const segmentKey = createSegmentKey()
   let cursor = 0
   const matches = [...line.matchAll(PLACEHOLDER_RE)]
 
   if (matches.length === 0) return tokenize(line)
 
-  matches.forEach((match, idx) => {
+  matches.forEach((match) => {
     const start = match.index ?? 0
     if (start > cursor) {
+      const prefix = line.slice(cursor, start)
       segments.push(
-        <span key={`pre-${idx}`}>{tokenize(line.slice(cursor, start))}</span>
+        <span key={segmentKey('pre', prefix)}>{tokenize(prefix)}</span>
       )
     }
     const placeholder = match[0]
     if (placeholder === '<text>') {
       segments.push(
-        <Accent key={`ph-${idx}`} accent={demo.accent}>
+        <Accent key={segmentKey('ph', placeholder)} accent={demo.accent}>
           {`"${truncateResponse(demo)}"`}
         </Accent>
       )
     } else if (placeholder === '<tokens>') {
-      segments.push(<NumberText key={`ph-${idx}`}>{demo.tokens}</NumberText>)
+      segments.push(
+        <NumberText key={segmentKey('ph', placeholder)}>
+          {demo.tokens}
+        </NumberText>
+      )
     } else if (placeholder === '<in>') {
       segments.push(
-        <NumberText key={`ph-${idx}`}>
+        <NumberText key={segmentKey('ph', placeholder)}>
           {Math.floor(demo.tokens * 0.4)}
         </NumberText>
       )
     } else if (placeholder === '<out>') {
       segments.push(
-        <NumberText key={`ph-${idx}`}>
+        <NumberText key={segmentKey('ph', placeholder)}>
           {Math.ceil(demo.tokens * 0.6)}
         </NumberText>
       )
     } else {
-      segments.push(<Muted key={`ph-${idx}`}>{placeholder}</Muted>)
+      segments.push(
+        <Muted key={segmentKey('ph', placeholder)}>{placeholder}</Muted>
+      )
     }
     cursor = start + placeholder.length
   })
@@ -459,23 +485,23 @@ function truncateResponse(demo: ApiDemoConfig): string {
 function tokenize(input: string): ReactNode {
   // Split string into "..." string runs and the rest, then color keys/punct.
   const segments: ReactNode[] = []
+  const segmentKey = createSegmentKey()
   let cursor = 0
   const matches = [...input.matchAll(STRING_RE)]
 
-  matches.forEach((match, idx) => {
+  matches.forEach((match) => {
     const start = match.index ?? 0
     if (start > cursor) {
-      segments.push(
-        <Muted key={`m-${idx}`}>{input.slice(cursor, start)}</Muted>
-      )
+      const between = input.slice(cursor, start)
+      segments.push(<Muted key={segmentKey('m', between)}>{between}</Muted>)
     }
     const text = match[0]
     const after = input.slice(start + text.length).trimStart()
     const isKey = after.startsWith(':')
     if (isKey) {
-      segments.push(<Key key={`k-${idx}`}>{text}</Key>)
+      segments.push(<Key key={segmentKey('k', text)}>{text}</Key>)
     } else {
-      segments.push(<StringText key={`s-${idx}`}>{text}</StringText>)
+      segments.push(<StringText key={segmentKey('s', text)}>{text}</StringText>)
     }
     cursor = start + text.length
   })

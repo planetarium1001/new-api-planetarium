@@ -18,7 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { api } from '@/lib/api'
 
-import type { PricingData } from './types'
+import type { ModelSquareUsage, PricingData } from './types'
 
 // ----------------------------------------------------------------------------
 // Pricing APIs
@@ -27,5 +27,19 @@ import type { PricingData } from './types'
 // Get model pricing data
 export async function getPricing(): Promise<PricingData> {
   const res = await api.get('/api/pricing')
+  return res.data
+}
+
+/**
+ * Model usage over the last `days`, used by the square and its detail drawer.
+ *
+ * The endpoint is admin-only (`middleware.AdminAuth()` on `/api/models`), so
+ * callers gate it by role and fall back to `—` instead of requesting it for
+ * visitors who cannot read it.
+ */
+export async function getModelSquareUsage(
+  days: number
+): Promise<{ success: boolean; message?: string; data?: ModelSquareUsage[] }> {
+  const res = await api.get('/api/models/square_usage', { params: { days } })
   return res.data
 }

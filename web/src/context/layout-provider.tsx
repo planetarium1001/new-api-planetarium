@@ -102,3 +102,15 @@ export function useLayout() {
   }
   return context
 }
+
+/**
+ * Layout context for surfaces that may render outside `LayoutProvider`.
+ *
+ * Public pages mount the theme sheet without the authenticated app shell, so
+ * layout-only controls (sidebar style, collapsible) must degrade to "absent"
+ * instead of crashing. Prefer {@link useLayout} inside the app shell.
+ */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useLayoutOptional(): LayoutContextType | null {
+  return useContext(LayoutContext)
+}

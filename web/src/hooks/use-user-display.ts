@@ -24,7 +24,9 @@ import type { AuthUser } from '@/stores/auth-store'
 
 /**
  * Custom hook to format user display information
- * Centralizes user display logic used across ProfileDropdown and MobileDrawer
+ * Centralizes user display logic used across the console's identity surface:
+ * the sidebar account card (its trigger and its menu header). 星枢 0.0.7 removed
+ * the legacy mobile drawer, so this hook is no longer shared with it.
  */
 export function useUserDisplay(user: AuthUser | null | undefined) {
   const { t } = useTranslation()

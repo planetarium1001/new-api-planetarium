@@ -21,6 +21,11 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import {
+  SEGMENTED_PILL_CLASS,
+  SEGMENTED_TRACK_CLASS,
+  segmentedActiveAttribute,
+} from '@/components/ui/segmented-control'
+import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
@@ -48,6 +53,12 @@ type Segment = {
  * Reusable icon segmented control for switching a data table between table and
  * card views. Shared, accessible version of the local control used by the
  * model square (`pricing-toolbar.tsx`).
+ *
+ * It speaks the same capsule language as the rest of the family: the selected
+ * view is the raised `surface-1` capsule on the `surface-3` track, never the
+ * filled `primary` button this control used to show. `aria-pressed` still
+ * carries the state for assistive tech (and is one of the shared pill's two
+ * markers), so the toolbar's published contract is unchanged.
  */
 export function DataTableViewModeToggle(props: DataTableViewModeToggleProps) {
   const { t } = useTranslation()
@@ -69,10 +80,7 @@ export function DataTableViewModeToggle(props: DataTableViewModeToggleProps) {
     <div
       role='group'
       aria-label={t('View mode')}
-      className={cn(
-        'bg-muted/60 inline-flex h-8 items-center rounded-lg border p-0.5',
-        props.className
-      )}
+      className={cn(SEGMENTED_TRACK_CLASS, 'gap-1', props.className)}
     >
       {segments.map((segment) => {
         const Icon = segment.icon
@@ -83,14 +91,17 @@ export function DataTableViewModeToggle(props: DataTableViewModeToggleProps) {
               render={
                 <Button
                   type='button'
-                  variant={isActive ? 'default' : 'ghost'}
-                  size='icon-sm'
+                  variant='ghost'
                   onClick={() => props.onChange(segment.value)}
                   aria-label={segment.tooltip}
                   aria-pressed={isActive}
-                  className='h-full w-7'
+                  data-segmented-active={segmentedActiveAttribute(isActive)}
+                  className={cn(
+                    SEGMENTED_PILL_CLASS,
+                    'h-full w-7 justify-center px-0'
+                  )}
                 >
-                  <Icon className='size-3.5' />
+                  <Icon aria-hidden='true' className='size-3.5' />
                 </Button>
               }
             />

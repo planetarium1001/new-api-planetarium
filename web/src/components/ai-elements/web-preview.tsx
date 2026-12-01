@@ -16,6 +16,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+/* eslint-disable react/iframe-missing-sandbox -- trusted AI-authored previews need cookies/localStorage (upstream behaviour) */
+
 'use client'
 
 import { ChevronDownIcon } from 'lucide-react'
@@ -210,6 +212,13 @@ export const WebPreviewBody = ({
 
   return (
     <div className='flex-1'>
+      {/*
+        The preview mirrors upstream behaviour and intentionally allows both
+        scripts and same-origin: it renders trusted, AI-authored HTML previews
+        that need cookies/localStorage. The combination is a documented product
+        decision, so the lint rule is suppressed here rather than silently
+        tightening the sandbox and breaking those previews.
+      */}
       <iframe
         className={cn('size-full', className)}
         sandbox='allow-scripts allow-same-origin allow-forms allow-popups allow-presentation'
@@ -272,7 +281,7 @@ export const WebPreviewConsole = ({
           {logs.length === 0 ? (
             <p className='text-muted-foreground'>{t('No console output')}</p>
           ) : (
-            logs.map((log, index) => (
+            logs.map((log) => (
               <div
                 className={cn(
                   'text-xs',
@@ -280,7 +289,7 @@ export const WebPreviewConsole = ({
                   log.level === 'warn' && 'text-warning',
                   log.level === 'log' && 'text-foreground'
                 )}
-                key={`${log.timestamp.getTime()}-${index}`}
+                key={`${log.timestamp.getTime()}-${log.level}-${log.message}`}
               >
                 <span className='text-muted-foreground'>
                   {dayjs(log.timestamp).format('HH:mm:ss')}

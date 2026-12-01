@@ -934,4 +934,51 @@ export const STATIC_I18N_KEYS = [
   'Channel priorities changed. Refresh and try again.',
   'Invalid channel priority move',
   'Channel priority is outside the sortable range',
+  // Planetarium family/flavor labels resolved from theme-customization constants.
+  'Family',
+  'Palette',
+  'Select theme mode',
+  'Select color family',
+  'Select palette',
+  'Choose a mode, family, and palette. Changes apply instantly.',
+  'theme.family.planetarium',
+  'theme.family.planetarium.description',
+  'theme.family.catppuccin',
+  'theme.family.catppuccin.description',
+  'theme.family.tokyonight',
+  'theme.family.tokyonight.description',
+  'theme.flavor.planetarium-day',
+  'theme.flavor.planetarium-night',
+  'theme.flavor.latte',
+  'theme.flavor.frappe',
+  'theme.flavor.macchiato',
+  'theme.flavor.mocha',
+  'theme.flavor.day',
+  'theme.flavor.storm',
+  'theme.flavor.night',
+  'theme.flavor.moon',
+  // Single-screen landing copy resolved from home/lib/landing.config.ts. The
+  // headline reuses 'footer.planetarium.motto' so hero and footer stay equal.
+  'home.landing.kicker',
+  'home.landing.description',
+  'home.landing.spec.unifiedEntry',
+  'home.landing.spec.nearestRouting',
+  'home.landing.spec.failover',
+  'home.landing.spec.usageClarity',
+  'home.landing.cta.console',
+  // Overview greeting resolved by getGreetingKey() in
+  // features/dashboard/components/overview/lib/greeting.ts; the t() call sees a
+  // computed value, so all four bands have to be registered here.
+  'Good morning, {{name}}',
+  'Good afternoon, {{name}}',
+  'Good evening, {{name}}',
+  'Still up, {{name}}',
+  // License / Corresponding Source entry points (AGPL §13) and the console
+  // security entry, referenced by the footer, About page, sign-in brand panel
+  // and profile page.
+  'footer.planetarium.source',
+  'footer.planetarium.license',
+  'about.legal.correspondingSource',
+  'auth.brand.source',
+  'profile.security.entry',
 ] as const

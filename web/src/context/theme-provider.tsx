@@ -26,16 +26,22 @@ import {
 } from 'react'
 
 import {
+  THEME_MODE_VALUES,
+  type ThemeFlavorMode,
+  type ThemeMode,
+} from '@/lib/theme-customization'
+import {
+  readStoredThemeMode,
   readThemePreference,
   THEME_STORAGE_KEYS,
   writeThemePreference,
 } from '@/lib/theme-storage'
 
-type Theme = 'dark' | 'light' | 'system'
-type ResolvedTheme = Exclude<Theme, 'system'>
+type Theme = ThemeMode
+type ResolvedTheme = ThemeFlavorMode
 
-const DEFAULT_THEME = 'system'
-const THEMES = new Set<Theme>(['dark', 'light', 'system'])
+const DEFAULT_THEME: Theme = 'system'
+const THEMES = THEME_MODE_VALUES
 
 type ThemeProviderProps = {
   children: React.ReactNode
@@ -78,9 +84,13 @@ export function ThemeProvider({
   storageKey = THEME_STORAGE_KEYS.mode,
   ...props
 }: ThemeProviderProps) {
-  const [theme, _setTheme] = useState<Theme>(() =>
-    readThemePreference(storageKey, THEMES, defaultTheme)
-  )
+  const [theme, _setTheme] = useState<Theme>(() => {
+    // The cookie is the primary store: it also carries the family/flavor, so
+    // reading the mode from the same record keeps `html.dark` in sync with the
+    // flavor tokens the customization provider applies.
+    if (storageKey === THEME_STORAGE_KEYS.mode) return readStoredThemeMode()
+    return readThemePreference(storageKey, THEMES, defaultTheme)
+  })
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() =>
     resolveTheme(theme)
   )

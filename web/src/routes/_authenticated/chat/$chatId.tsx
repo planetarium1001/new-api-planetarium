@@ -29,8 +29,17 @@ import {
   chatLinkRequiresApiKey,
   resolveChatUrl,
 } from '@/features/chat/lib/chat-links'
+import { isRetiredRoute } from '@/lib/nav-modules'
 
 export const Route = createFileRoute('/_authenticated/chat/$chatId')({
+  // 星枢 0.0.3：聊天（chat presets）已从产品表面退役，直连 /chat/* 一律回工作台。
+  // 退役判定集中在 `lib/nav-modules.ts`，与上游 /playground 守卫共用同一份契约；
+  // 组件与 feature 源码保留，以免每次同步上游都产生 modify/delete 冲突。
+  beforeLoad: ({ location }) => {
+    if (isRetiredRoute(location.pathname)) {
+      throw redirect({ to: '/dashboard' })
+    }
+  },
   loader: async ({ params }) => {
     if (!Number.isInteger(Number(params.chatId))) {
       throw redirect({ to: '/dashboard' })
@@ -153,7 +162,12 @@ function ChatRouteComponent() {
     )
   }
 
+  // The preset URL is admin-configured and may rely on cookies/localStorage
+  // (OAuth callbacks, saved conversations), so it keeps the upstream
+  // unsandboxed behaviour. The lint rule is suppressed explicitly instead of
+  // silently tightening the embedding contract.
   return (
+    // eslint-disable-next-line react/iframe-missing-sandbox
     <iframe
       src={iframeSrc}
       key={iframeSrc}

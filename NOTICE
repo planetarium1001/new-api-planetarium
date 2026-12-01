@@ -1,3 +1,31 @@
+===== Planetarium 星枢 fork notice =====
+
+Planetarium 星枢
+Copyright (c) 2026 Planetarium 星枢 contributors.
+
+This repository is a modified fork of new-api
+(https://github.com/QuantumNous/new-api). The fork started on 2026-11-27;
+the changes shipped in each release are recorded in docs/fork/CHANGELOG.md in
+this development repository (the public source snapshot carries a CHANGELOG.md
+at its root that covers released versions only), in accordance with AGPLv3
+Section 5(a) and Section 7(c). The licensing guide docs/fork/LICENSING.md (development
+repository only; the public source snapshot does not ship docs/) states when
+the Corresponding Source has to be offered and what it covers.
+
+Upstream project: https://github.com/QuantumNous/new-api
+Public fork (release source snapshot repository):
+https://github.com/planetarium1001/new-api-planetarium
+Corresponding source for this deployment (release):
+https://github.com/planetarium1001/new-api-planetarium/tree/planetarium/v0.1.0-rc.1
+Version identifier: v0.1.0-rc.1+up.04dfcbb
+
+This fork stays under the GNU Affero General Public License v3.0 (see LICENSE
+for the full terms). The upstream notice below is reproduced verbatim,
+including its title, its copyright line, the additional terms under AGPLv3
+Section 7 and the third-party notices; do not modify or remove it.
+
+===== Upstream NOTICE (verbatim) =====
+
 new-api Notices
 
 new-api

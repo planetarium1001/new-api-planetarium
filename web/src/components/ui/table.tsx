@@ -33,6 +33,8 @@ function Table({
       className={cn(
         'w-full caption-bottom text-sm tabular-nums [font-family:var(--font-body)] [&_td]:text-sm [&_td]:font-medium [&_th]:text-sm [&_:is(th,td)_*]:[font-family:inherit] [&_:is(th,td)_*]:[font-size:inherit] [&_:is(th,td)_*]:[font-weight:inherit]',
         '[&_[data-table-text=secondary]]:text-xs [&_[data-table-text=secondary]]:font-normal',
+        // Keep the last column off the card hairline on wide dashboards.
+        '[&_th:last-child]:pe-4 [&_td:last-child]:pe-4',
         className
       )}
       {...props}
@@ -76,7 +78,7 @@ function TableFooter({ className, ...props }: React.ComponentProps<'tfoot'>) {
     <tfoot
       data-slot='table-footer'
       className={cn(
-        'bg-muted/50 border-t font-medium [&>tr]:last:border-b-0',
+        'bg-surface-2 border-t font-medium [&>tr]:last:border-b-0',
         className
       )}
       {...props}
@@ -89,7 +91,12 @@ function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
     <tr
       data-slot='table-row'
       className={cn(
-        'group data-[state=selected]:bg-muted border-b transition-colors hover:[background-color:color-mix(in_oklch,var(--muted)_50%,var(--background))] has-aria-expanded:[background-color:color-mix(in_oklch,var(--muted)_50%,var(--background))]',
+        // Row states only ever move within the opaque surface stack: rest =
+        // transparent (inherits the card face painted by DataTableView), hover
+        // = L2 plate, selected = L3 track. No `color-mix()` here, so hovering
+        // never changes a row's opacity and the theme's card-opacity preference
+        // stays the single source of truth.
+        'group data-[state=selected]:bg-surface-3 border-b transition-colors hover:bg-surface-2 has-aria-expanded:bg-surface-2',
         className
       )}
       {...props}

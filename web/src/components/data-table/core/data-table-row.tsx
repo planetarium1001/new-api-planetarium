@@ -28,7 +28,7 @@ import { TableCell, TableRow } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 
 import { TruncatedCell } from './truncated-cell'
-import type { DataTableColumnClassName } from './types'
+import { isRightAlignedColumn, type DataTableColumnClassName } from './types'
 
 type DataTableRowProps<TData> = {
   row: Row<TData>
@@ -78,6 +78,7 @@ function DataTableRowInner<TData>({
             className={cn(
               'max-w-full min-w-0',
               renderedCell.isPrimitive && 'overflow-hidden',
+              isRightAlignedColumn(cell.column.columnDef.meta) && 'text-right',
               getColumnClassName?.(cell.column.id, 'cell')
             )}
           >

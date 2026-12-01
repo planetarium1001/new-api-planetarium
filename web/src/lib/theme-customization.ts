@@ -21,8 +21,23 @@ For commercial licensing, please contact support@quantumnous.com
  *
  * Lives in `lib/` (not `context/`) so it can be imported alongside the
  * provider without breaking React Fast Refresh boundaries.
+ *
+ * Planetarium models the theme as `family × flavor × mode`:
+ * - a **family** is a colour system (Planetarium / Catppuccin / Tokyo Night /
+ *   Terracotta);
+ * - a **flavor** is one concrete palette inside a family and owns its own
+ *   light/dark appearance (the authority for tokens);
+ * - a **mode** is the user preference (`system | light | dark`) that picks the
+ *   family's light or dark flavor.
  */
 
+/**
+ * @deprecated Legacy upstream presets, kept for data migration only.
+ *
+ * The v1 `newapi:theme:v1:preset` value is migrated once to the Planetarium
+ * family (see `theme-storage.ts`); these palettes are no longer exposed by any
+ * selector, but their CSS blocks stay in `theme-presets.css` as a fallback.
+ */
 export const THEME_PRESETS = [
   {
     value: 'default',
@@ -85,39 +100,270 @@ export type ThemeScale = 'default' | 'sm' | 'lg' | 'xl'
 export type ContentLayout = 'full' | 'centered'
 
 /**
- * Font axis for the theme.
+ * Opacity of the card face (design §C, card-surface rule).
  *
- * - `default` — use the browser's sans-serif unless the active preset
- *   specifies its own font (Anthropic uses serif).
- * - `sans` — explicitly use Public Sans.
- * - `serif` — use Lora + CJK fallbacks. Monospace contexts keep their
- *   own family via Tailwind preflight and `.font-mono`.
+ * - `translucent` — the default: the flavor's solid surface at ~84 % alpha, so
+ *   the starfield shows faintly behind cards while body text keeps its AA
+ *   contrast.
+ * - `opaque` — the full solid surface, for visitors who never want the backdrop
+ *   to touch a card. This is a *preference*, never a hover state: the face keeps
+ *   exactly one value in both variants.
+ *
+ * The value is applied to `<body data-theme-card-surface>` and consumed by the
+ * `--card-face` token in `theme.css`. Tables deliberately do *not* follow it:
+ * they paint `--table-row`, which stays the opaque flavor surface in both
+ * variants so the starfield can never run through a row of data.
  */
-export type ThemeFont = 'default' | 'sans' | 'serif'
+export type CardSurface = 'opaque' | 'translucent'
 
 /**
- * The resolved (non-`default`) font value applied to the DOM. The provider
- * always sets `data-theme-font` to one of these concrete values so CSS only
- * needs simple attribute selectors (no `:not()` gymnastics, no per-preset
- * font branches).
+ * Decorative motion preference (design §2, PRD ac-8).
+ *
+ * - `off` — the default: nothing registers with the shared tilt field, so a
+ *   card never moves toward the pointer and an idle page runs no extra rAF.
+ * - `on` — cards tilt a few degrees toward the neighbouring pointer.
+ *
+ * The switch only gates *decorative card motion* (the card tilt and the pointer
+ * follow it drives). Background effects — the ambient starfield and the
+ * deep-space scene — keep their own settings and are never turned off by this
+ * value. The `prefers-reduced-motion` and touch-device gates always win over
+ * `on`: see `isCardTiltEnabled` in `components/card-tilt`.
+ *
+ * The value is applied to `<body data-card-motion>` and read by `useCardTilt`.
  */
-export type ResolvedThemeFont = 'system' | Exclude<ThemeFont, 'default'>
+export type ThemeMotion = 'off' | 'on'
 
-export type ThemeCustomization = {
-  preset: ThemePreset
-  font: ThemeFont
-  radius: ThemeRadius
-  scale: ThemeScale
-  contentLayout: ContentLayout
+/**
+ * Backdrop of the authenticated console (PRD ac-6, ac-9).
+ *
+ * - `solid` — the default: a static canvas layer painted from the flavor's
+ *   `--background` plus a ≤3 % theme wash. No `<canvas>`, no rAF, no pointer
+ *   listeners, so an idle console costs nothing.
+ * - `ambient` — the previous dynamic starfield (`AmbientBackground`), kept as an
+ *   opt-in for visitors who want the full planetarium backdrop at work.
+ * - `nebula` — the deep-space scene (PRD ac-9/ac-10): a black hole with an
+ *   accretion disc and a weakened particle field, mounted by
+ *   `AuthenticatedLayout` as the third backdrop. The home and sign-in pages keep
+ *   their own full-intensity scene regardless of this preference.
+ *
+ * The value is applied to `<body data-console-background>` and only changes the
+ * `AuthenticatedLayout` mount point; the home and sign-in pages keep their own
+ * starfield regardless of this preference.
+ *
+ * 约束（星枢 0.0.3 / U03，0.0.6 / ac-9 扩档）：`solid` 下控制台不得挂载
+ * `AmbientBackground` 或 `DeepSpaceScene`，也不得新增 canvas / rAF / 指针监听；
+ * `ambient` 与 `nebula` 都复用既有引擎（`nebula` = 同一片星空 + 削弱版深空场景），
+ * 不得再开第二套循环。
+ */
+export type ConsoleBackground = 'solid' | 'ambient' | 'nebula'
+
+/** Colour family. Each family ships one light and one dark default flavor. */
+export type ThemeFamily =
+  | 'planetarium'
+  | 'catppuccin'
+  | 'tokyonight'
+  | 'terracotta'
+
+/**
+ * The twelve concrete palettes. The value is also the CSS attribute value used
+ * by `[data-theme-flavor]` blocks in `theme-presets.css`, so it must stay
+ * stable.
+ */
+export type ThemeFlavor =
+  | 'planetarium-day'
+  | 'planetarium-night'
+  | 'latte'
+  | 'frappe'
+  | 'macchiato'
+  | 'mocha'
+  | 'day'
+  | 'storm'
+  | 'night'
+  | 'moon'
+  | 'terracotta-day'
+  | 'terracotta-night'
+
+/** Appearance a single flavor is built for. */
+export type ThemeFlavorMode = 'light' | 'dark'
+
+/** User-facing appearance preference. `system` follows the OS. */
+export type ThemeMode = 'system' | ThemeFlavorMode
+
+export type ThemeFamilyDefinition = {
+  value: ThemeFamily
+  /** i18n key for the family name. */
+  labelKey: string
+  /** i18n key for the one-line family description. */
+  descriptionKey: string
+  /** Three-colour preview: canvas, accent, alternate accent. */
+  swatches: readonly [string, string, string]
+  lightFlavor: ThemeFlavor
+  darkFlavor: ThemeFlavor
 }
 
-export const DEFAULT_THEME_CUSTOMIZATION: ThemeCustomization = {
-  preset: 'default',
-  font: 'default',
-  radius: 'default',
-  scale: 'default',
-  contentLayout: 'full',
+export type ThemeFlavorDefinition = {
+  value: ThemeFlavor
+  family: ThemeFamily
+  mode: ThemeFlavorMode
+  /** i18n key for the flavor name. */
+  labelKey: string
+  /**
+   * Three-colour card preview: `[canvas, accent, alternate accent]`.
+   *
+   * `swatches[0]` doubles as the flavor canvas colour written to
+   * `<meta name="theme-color">`.
+   */
+  swatches: readonly [string, string, string]
 }
+
+/**
+ * Families shown by the theme picker, in display order.
+ *
+ * Abstract families (Catppuccin, Tokyo Night) are credited to their upstream
+ * projects; the palette values live in `theme-presets.css`. `Terracotta` is our own
+ * warm paper/ink family, inspired by the reference console console palette.
+ */
+export const THEME_FAMILIES: readonly ThemeFamilyDefinition[] = [
+  {
+    value: 'planetarium',
+    labelKey: 'theme.family.planetarium',
+    descriptionKey: 'theme.family.planetarium.description',
+    swatches: ['#f6f3ec', '#c23a7c', '#0b0f1a'],
+    lightFlavor: 'planetarium-day',
+    darkFlavor: 'planetarium-night',
+  },
+  {
+    value: 'catppuccin',
+    labelKey: 'theme.family.catppuccin',
+    descriptionKey: 'theme.family.catppuccin.description',
+    swatches: ['#eff1f5', '#cba6f7', '#1e1e2e'],
+    lightFlavor: 'latte',
+    darkFlavor: 'mocha',
+  },
+  {
+    value: 'tokyonight',
+    labelKey: 'theme.family.tokyonight',
+    descriptionKey: 'theme.family.tokyonight.description',
+    swatches: ['#e1e2e7', '#bb9af7', '#1a1b26'],
+    lightFlavor: 'day',
+    darkFlavor: 'night',
+  },
+  {
+    value: 'terracotta',
+    labelKey: 'theme.family.terracotta',
+    descriptionKey: 'theme.family.terracotta.description',
+    swatches: ['#efeeec', '#9c4f26', '#1b1a18'],
+    lightFlavor: 'terracotta-day',
+    darkFlavor: 'terracotta-night',
+  },
+]
+
+/** The twelve flavors shown by the theme picker, grouped by family order. */
+export const THEME_FLAVORS: readonly ThemeFlavorDefinition[] = [
+  {
+    value: 'planetarium-day',
+    family: 'planetarium',
+    mode: 'light',
+    labelKey: 'theme.flavor.planetarium-day',
+    swatches: ['#f6f3ec', '#c23a7c', '#3b6fd4'],
+  },
+  {
+    value: 'planetarium-night',
+    family: 'planetarium',
+    mode: 'dark',
+    labelKey: 'theme.flavor.planetarium-night',
+    swatches: ['#0b0f1a', '#f4a7c7', '#8fc7ff'],
+  },
+  {
+    value: 'latte',
+    family: 'catppuccin',
+    mode: 'light',
+    labelKey: 'theme.flavor.latte',
+    swatches: ['#eff1f5', '#8839ef', '#1e66f5'],
+  },
+  {
+    value: 'frappe',
+    family: 'catppuccin',
+    mode: 'dark',
+    labelKey: 'theme.flavor.frappe',
+    swatches: ['#303446', '#ca9ee6', '#8caaee'],
+  },
+  {
+    value: 'macchiato',
+    family: 'catppuccin',
+    mode: 'dark',
+    labelKey: 'theme.flavor.macchiato',
+    swatches: ['#24273a', '#c6a0f6', '#8aadf4'],
+  },
+  {
+    value: 'mocha',
+    family: 'catppuccin',
+    mode: 'dark',
+    labelKey: 'theme.flavor.mocha',
+    swatches: ['#1e1e2e', '#cba6f7', '#89b4fa'],
+  },
+  {
+    value: 'day',
+    family: 'tokyonight',
+    mode: 'light',
+    labelKey: 'theme.flavor.day',
+    swatches: ['#e1e2e7', '#8a45e8', '#2e7de9'],
+  },
+  {
+    value: 'storm',
+    family: 'tokyonight',
+    mode: 'dark',
+    labelKey: 'theme.flavor.storm',
+    swatches: ['#24283b', '#bb9af7', '#7aa2f7'],
+  },
+  {
+    value: 'night',
+    family: 'tokyonight',
+    mode: 'dark',
+    labelKey: 'theme.flavor.night',
+    swatches: ['#1a1b26', '#bb9af7', '#7aa2f7'],
+  },
+  {
+    value: 'moon',
+    family: 'tokyonight',
+    mode: 'dark',
+    labelKey: 'theme.flavor.moon',
+    swatches: ['#222436', '#c099ff', '#82aaff'],
+  },
+  {
+    // Canvas swatch doubles as `<meta name="theme-color">`, so it must equal
+    // the flavor's `--background` in `theme-presets.css`.
+    value: 'terracotta-day',
+    family: 'terracotta',
+    mode: 'light',
+    labelKey: 'theme.flavor.terracotta-day',
+    swatches: ['#efeeec', '#9c4f26', '#6d4b8f'],
+  },
+  {
+    value: 'terracotta-night',
+    family: 'terracotta',
+    mode: 'dark',
+    labelKey: 'theme.flavor.terracotta-night',
+    swatches: ['#1b1a18', '#e0896a', '#a78bfa'],
+  },
+]
+
+export const DEFAULT_THEME_FAMILY: ThemeFamily = 'planetarium'
+export const DEFAULT_THEME_FLAVOR: ThemeFlavor = 'planetarium-night'
+
+export const THEME_FAMILY_VALUES: ReadonlySet<ThemeFamily> = new Set(
+  THEME_FAMILIES.map((family) => family.value)
+)
+
+export const THEME_FLAVOR_VALUES: ReadonlySet<ThemeFlavor> = new Set(
+  THEME_FLAVORS.map((flavor) => flavor.value)
+)
+
+export const THEME_MODE_VALUES: ReadonlySet<ThemeMode> = new Set([
+  'system',
+  'light',
+  'dark',
+])
 
 export const THEME_PRESET_VALUES = new Set(
   THEME_PRESETS.map((p) => p.value)
@@ -150,6 +396,72 @@ export const CONTENT_LAYOUT_VALUES: ReadonlySet<ContentLayout> = new Set([
   'centered',
 ])
 
+export const CARD_SURFACE_VALUES: ReadonlySet<CardSurface> = new Set([
+  'opaque',
+  'translucent',
+])
+
+export const THEME_MOTION_VALUES: ReadonlySet<ThemeMotion> = new Set([
+  'off',
+  'on',
+])
+
+export const CONSOLE_BACKGROUND_VALUES: ReadonlySet<ConsoleBackground> =
+  new Set(['solid', 'ambient', 'nebula'])
+
+/**
+ * Font axis for the theme.
+ *
+ * - `default` — use the browser's sans-serif unless the active preset
+ *   specifies its own font (Anthropic uses serif).
+ * - `sans` — explicitly use Public Sans.
+ * - `serif` — use the display serif stack (Songti-first, see `--font-serif`
+ *   in `theme.css`). Monospace contexts keep their own family via Tailwind
+ *   preflight and `.font-mono`.
+ */
+export type ThemeFont = 'default' | 'sans' | 'serif'
+
+/**
+ * The resolved (non-`default`) font value applied to the DOM. The provider
+ * always sets `data-theme-font` to one of these concrete values so CSS only
+ * needs simple attribute selectors (no `:not()` gymnastics, no per-preset
+ * font branches).
+ */
+export type ResolvedThemeFont = 'system' | Exclude<ThemeFont, 'default'>
+
+export type ThemeCustomization = {
+  /**
+   * @deprecated Legacy upstream preset. Always `'default'` since the family
+   * migration; kept so existing consumers (chart re-render keys) keep working
+   * and old stored values can still be recognised while migrating.
+   */
+  preset: ThemePreset
+  family: ThemeFamily
+  flavor: ThemeFlavor
+  font: ThemeFont
+  radius: ThemeRadius
+  scale: ThemeScale
+  contentLayout: ContentLayout
+  cardSurface: CardSurface
+  /** Decorative card motion; `off` by default (see `ThemeMotion`). */
+  motion: ThemeMotion
+  /** Console backdrop; `solid` by default (see `ConsoleBackground`). */
+  consoleBackground: ConsoleBackground
+}
+
+export const DEFAULT_THEME_CUSTOMIZATION: ThemeCustomization = {
+  preset: 'default',
+  family: DEFAULT_THEME_FAMILY,
+  flavor: DEFAULT_THEME_FLAVOR,
+  font: 'default',
+  radius: 'default',
+  scale: 'default',
+  contentLayout: 'full',
+  cardSurface: 'translucent',
+  motion: 'off',
+  consoleBackground: 'solid',
+}
+
 /**
  * Preset → default font mapping. Used by the provider to resolve the user's
  * `font: 'default'` preference against the active preset.
@@ -177,4 +489,95 @@ export function resolveThemeFont(
     return PRESET_DEFAULT_FONT[preset] ?? 'system'
   }
   return font
+}
+
+export function isThemeFamily(value: unknown): value is ThemeFamily {
+  return (
+    typeof value === 'string' && THEME_FAMILY_VALUES.has(value as ThemeFamily)
+  )
+}
+
+export function isThemeFlavor(value: unknown): value is ThemeFlavor {
+  return (
+    typeof value === 'string' && THEME_FLAVOR_VALUES.has(value as ThemeFlavor)
+  )
+}
+
+export function isThemeMode(value: unknown): value is ThemeMode {
+  return typeof value === 'string' && THEME_MODE_VALUES.has(value as ThemeMode)
+}
+
+export function isCardSurface(value: unknown): value is CardSurface {
+  return (
+    typeof value === 'string' && CARD_SURFACE_VALUES.has(value as CardSurface)
+  )
+}
+
+export function isThemeMotion(value: unknown): value is ThemeMotion {
+  return (
+    typeof value === 'string' && THEME_MOTION_VALUES.has(value as ThemeMotion)
+  )
+}
+
+export function isConsoleBackground(
+  value: unknown
+): value is ConsoleBackground {
+  return (
+    typeof value === 'string' &&
+    CONSOLE_BACKGROUND_VALUES.has(value as ConsoleBackground)
+  )
+}
+
+export function getThemeFamily(
+  family: ThemeFamily
+): ThemeFamilyDefinition | undefined {
+  return THEME_FAMILIES.find((definition) => definition.value === family)
+}
+
+export function getThemeFlavor(
+  flavor: ThemeFlavor
+): ThemeFlavorDefinition | undefined {
+  return THEME_FLAVORS.find((definition) => definition.value === flavor)
+}
+
+/** Flavors of a family, in display order. */
+export function getThemeFamilyFlavors(
+  family: ThemeFamily
+): readonly ThemeFlavorDefinition[] {
+  return THEME_FLAVORS.filter((flavor) => flavor.family === family)
+}
+
+/** Appearance reported by the operating system, or `light` outside a browser. */
+export function resolveSystemFlavorMode(): ThemeFlavorMode {
+  if (
+    typeof window === 'undefined' ||
+    typeof window.matchMedia !== 'function'
+  ) {
+    return 'light'
+  }
+  return window.matchMedia('(prefers-color-scheme: dark)').matches
+    ? 'dark'
+    : 'light'
+}
+
+/**
+ * Resolve the flavor a family should use for a mode.
+ *
+ * - `light` / `dark` → the family's light / dark default flavor.
+ * - `system` → follows `prefers-color-scheme`.
+ *
+ * A manually picked flavor of the same appearance (e.g. Catppuccin Frappe) is
+ * preserved by the provider — mode only decides which *default* to fall back
+ * to, never which explicit flavor the user chose.
+ */
+export function resolveFlavor(
+  family: ThemeFamily,
+  mode: ThemeMode
+): ThemeFlavor {
+  const definition = getThemeFamily(family) ?? THEME_FAMILIES[0]
+  if (mode === 'light') return definition.lightFlavor
+  if (mode === 'dark') return definition.darkFlavor
+  return resolveSystemFlavorMode() === 'dark'
+    ? definition.darkFlavor
+    : definition.lightFlavor
 }

@@ -16,7 +16,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { useSearch } from '@tanstack/react-router'
 import { useMemo, useCallback, useState } from 'react'
 
 import { useDebounce } from '@/hooks/use-debounce'
@@ -31,6 +30,7 @@ import {
   type ViewMode,
 } from '../constants'
 import { filterAndSortModels, extractAllTags } from '../lib/filters'
+import type { MarketSearch } from '../lib/search-schema'
 import type { ModelOrder, PricingModel, TokenUnit } from '../types'
 
 type FilterState = {
@@ -53,8 +53,18 @@ function normalizeViewMode(value: unknown): ViewMode {
   return VIEW_MODES.CARD
 }
 
-export function useFilters(models: PricingModel[], modelOrder?: ModelOrder) {
-  const search = useSearch({ from: '/pricing/' })
+/**
+ * Filter state of the model square.
+ *
+ * The initial state comes from the validated route search (deep links keep
+ * working across the `/pricing` → `/market` move); afterwards the page owns it
+ * locally, exactly as before.
+ */
+export function useFilters(
+  models: PricingModel[],
+  modelOrder?: ModelOrder,
+  search: MarketSearch = {}
+) {
   const [filterState, setFilterState] = useState<FilterState>(() => ({
     search: search.search,
     sort: search.sort,

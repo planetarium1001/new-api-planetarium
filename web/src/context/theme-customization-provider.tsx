@@ -25,46 +25,99 @@ import {
   useState,
 } from 'react'
 
+import { useTheme } from '@/context/theme-provider'
+import { applyThemeColorMeta } from '@/lib/theme-color'
 import {
+  CARD_SURFACE_VALUES,
+  type CardSurface,
+  CONSOLE_BACKGROUND_VALUES,
+  type ConsoleBackground,
   CONTENT_LAYOUT_VALUES,
   type ContentLayout,
   DEFAULT_THEME_CUSTOMIZATION,
+  DEFAULT_THEME_FAMILY,
+  getThemeFlavor,
+  resolveFlavor,
   resolveThemeFont,
   THEME_FONT_VALUES,
-  THEME_PRESET_VALUES,
+  THEME_MOTION_VALUES,
   THEME_RADIUS_VALUES,
   THEME_SCALE_VALUES,
   type ThemeCustomization,
+  type ThemeFamily,
+  type ThemeFlavor,
+  type ThemeFlavorMode,
   type ThemeFont,
-  type ThemePreset,
+  type ThemeMotion,
   type ThemeRadius,
   type ThemeScale,
 } from '@/lib/theme-customization'
 import {
+  normalizeThemePreference,
+  persistThemePreference,
+  readLegacyThemePreference,
+  readThemeCookiePreference,
+  readThemeMirror,
   readThemePreference,
+  resolveThemePreference,
+  type ThemePreference,
+  type ThemePreferenceResolution,
   THEME_STORAGE_KEYS,
   writeThemePreference,
 } from '@/lib/theme-storage'
 
-function applyAttribute(name: string, value: string | null) {
-  if (typeof document === 'undefined') return
-  const body = document.body
-  if (!body) return
+function applyAttribute(
+  element: Element | null,
+  name: string,
+  value: string | null
+) {
+  if (!element) return
   if (value === null) {
-    body.removeAttribute(name)
+    element.removeAttribute(name)
   } else {
-    body.setAttribute(name, value)
+    element.setAttribute(name, value)
   }
+}
+
+/**
+ * The flavor tokens are read from `[data-theme-flavor]`, which the first-paint
+ * script can only put on `<html>` (the `<body>` does not exist yet). Mirroring
+ * the attributes on both elements keeps first paint and runtime consistent and
+ * lets tests/consumers read the value from `<body>`, like the other theme axes.
+ */
+function applyFlavorAttributes(family: ThemeFamily, flavor: ThemeFlavor) {
+  if (typeof document === 'undefined') return
+  for (const element of [document.documentElement, document.body]) {
+    applyAttribute(element, 'data-theme-family', family)
+    applyAttribute(element, 'data-theme-flavor', flavor)
+  }
+}
+
+function readStoredResolution(
+  systemMode: ThemeFlavorMode
+): ThemePreferenceResolution {
+  const legacy = readLegacyThemePreference()
+  return resolveThemePreference({
+    cookie: readThemeCookiePreference(),
+    mirror: readThemeMirror(),
+    legacyPreset: legacy.preset,
+    legacyMode: legacy.mode,
+    systemMode,
+  })
 }
 
 type ThemeCustomizationContextType = {
   defaults: ThemeCustomization
   customization: ThemeCustomization
-  setPreset: (preset: ThemePreset) => void
+  setFamily: (family: ThemeFamily) => void
+  setFlavor: (flavor: ThemeFlavor) => void
   setFont: (font: ThemeFont) => void
   setRadius: (radius: ThemeRadius) => void
   setScale: (scale: ThemeScale) => void
   setContentLayout: (contentLayout: ContentLayout) => void
+  setCardSurface: (cardSurface: CardSurface) => void
+  setMotion: (motion: ThemeMotion) => void
+  setConsoleBackground: (consoleBackground: ConsoleBackground) => void
   resetCustomization: () => void
 }
 
@@ -75,11 +128,15 @@ type ThemeCustomizationContextType = {
 const FALLBACK_CONTEXT: ThemeCustomizationContextType = {
   defaults: DEFAULT_THEME_CUSTOMIZATION,
   customization: DEFAULT_THEME_CUSTOMIZATION,
-  setPreset: () => {},
+  setFamily: () => {},
+  setFlavor: () => {},
   setFont: () => {},
   setRadius: () => {},
   setScale: () => {},
   setContentLayout: () => {},
+  setCardSurface: () => {},
+  setMotion: () => {},
+  setConsoleBackground: () => {},
   resetCustomization: () => {},
 }
 
@@ -89,12 +146,20 @@ const ThemeCustomizationContext =
 export function ThemeCustomizationProvider(props: {
   children: React.ReactNode
 }) {
-  const [preset, _setPreset] = useState<ThemePreset>(() =>
-    readThemePreference<ThemePreset>(
-      THEME_STORAGE_KEYS.preset,
-      THEME_PRESET_VALUES,
-      DEFAULT_THEME_CUSTOMIZATION.preset
-    )
+  const { resolvedTheme, theme: mode, setTheme } = useTheme()
+  // The appearance the flavor must match: for `system` that is the OS value
+  // `ThemeProvider` already tracks, so flavor and `html.dark` never disagree.
+  const effectiveMode: ThemeFlavorMode =
+    mode === 'system' ? resolvedTheme : mode
+
+  const [initialResolution] = useState(() =>
+    readStoredResolution(effectiveMode)
+  )
+  const [family, _setFamily] = useState<ThemeFamily>(
+    initialResolution.preference.family
+  )
+  const [flavor, _setFlavor] = useState<ThemeFlavor>(
+    initialResolution.preference.flavor
   )
   const [font, _setFont] = useState<ThemeFont>(() =>
     readThemePreference<ThemeFont>(
@@ -124,47 +189,143 @@ export function ThemeCustomizationProvider(props: {
       DEFAULT_THEME_CUSTOMIZATION.contentLayout
     )
   )
-
-  // Mirror state to the <body> via data-* attributes so theme-presets.css can
-  // override CSS variables at the right cascade layer.
-  useEffect(() => {
-    applyAttribute(
-      'data-theme-preset',
-      preset === DEFAULT_THEME_CUSTOMIZATION.preset ? null : preset
+  const [cardSurface, _setCardSurface] = useState<CardSurface>(() =>
+    readThemePreference<CardSurface>(
+      THEME_STORAGE_KEYS.cardSurface,
+      CARD_SURFACE_VALUES,
+      DEFAULT_THEME_CUSTOMIZATION.cardSurface
     )
-  }, [preset])
+  )
+  // 关闭是默认值且不落盘：没有存储键即 `off`，与 cardSurface 同构。
+  const [motion, _setMotion] = useState<ThemeMotion>(() =>
+    readThemePreference<ThemeMotion>(
+      THEME_STORAGE_KEYS.motion,
+      THEME_MOTION_VALUES,
+      DEFAULT_THEME_CUSTOMIZATION.motion
+    )
+  )
+  // 纯色是默认值且不落盘：没有存储键即 `solid`，与 cardSurface 同构。
+  const [consoleBackground, _setConsoleBackground] =
+    useState<ConsoleBackground>(() =>
+      readThemePreference<ConsoleBackground>(
+        THEME_STORAGE_KEYS.consoleBackground,
+        CONSOLE_BACKGROUND_VALUES,
+        DEFAULT_THEME_CUSTOMIZATION.consoleBackground
+      )
+    )
+
+  // Keep the flavor aligned with family + appearance. A manually picked flavor
+  // that already belongs to the family and matches the appearance (e.g.
+  // Catppuccin Frappe in dark mode) is preserved; everything else falls back to
+  // the family's default flavor for the current appearance.
+  useEffect(() => {
+    const definition = getThemeFlavor(flavor)
+    if (definition?.family === family && definition.mode === effectiveMode) {
+      return
+    }
+    _setFlavor(resolveFlavor(family, effectiveMode))
+  }, [family, effectiveMode, flavor])
+
+  // Mirror state to the <html>/<body> attributes so theme-presets.css can
+  // override CSS variables at the right cascade layer. The legacy
+  // `data-theme-preset` attribute is removed so old preset blocks cannot win.
+  useEffect(() => {
+    if (typeof document === 'undefined') return
+    document.body.removeAttribute('data-theme-preset')
+    applyFlavorAttributes(family, flavor)
+  }, [family, flavor])
 
   // Resolve Auto into the preset font or the browser's sans-serif while
   // keeping an explicit Sans choice distinct from that browser fallback.
   useEffect(() => {
-    applyAttribute('data-theme-font', resolveThemeFont(font, preset))
-  }, [font, preset])
+    if (typeof document === 'undefined') return
+    applyAttribute(
+      document.body,
+      'data-theme-font',
+      resolveThemeFont(font, DEFAULT_THEME_CUSTOMIZATION.preset)
+    )
+  }, [font])
 
   useEffect(() => {
+    if (typeof document === 'undefined') return
     applyAttribute(
+      document.body,
       'data-theme-radius',
       radius === DEFAULT_THEME_CUSTOMIZATION.radius ? null : radius
     )
   }, [radius])
 
   useEffect(() => {
+    if (typeof document === 'undefined') return
     applyAttribute(
+      document.body,
       'data-theme-scale',
       scale === DEFAULT_THEME_CUSTOMIZATION.scale ? null : scale
     )
   }, [scale])
 
   useEffect(() => {
-    applyAttribute('data-theme-content-layout', contentLayout)
+    if (typeof document === 'undefined') return
+    applyAttribute(document.body, 'data-theme-content-layout', contentLayout)
   }, [contentLayout])
 
-  const setPreset = useCallback((value: ThemePreset) => {
-    _setPreset(value)
-    writeThemePreference(
-      THEME_STORAGE_KEYS.preset,
-      value === DEFAULT_THEME_CUSTOMIZATION.preset ? null : value
-    )
-  }, [])
+  // Card face opacity. The attribute is always written (including the default
+  // `translucent`) so tests and the CSS both read one authoritative value;
+  // only the `opaque` value resolves `--card-face` back to the solid surface.
+  useEffect(() => {
+    if (typeof document === 'undefined') return
+    applyAttribute(document.body, 'data-theme-card-surface', cardSurface)
+  }, [cardSurface])
+
+  // Decorative card motion. Always written (including the default `off`) so
+  // `useCardTilt`, the CSS fallback and the tests read one authoritative value
+  // instead of inferring the preference from a missing attribute.
+  useEffect(() => {
+    if (typeof document === 'undefined') return
+    applyAttribute(document.body, 'data-card-motion', motion)
+  }, [motion])
+
+  // Console backdrop preference. Always written (including the default `solid`)
+  // so tests and CSS read one authoritative value; the layout branch does the
+  // actual mount decision, this attribute is only the observable mirror.
+  useEffect(() => {
+    if (typeof document === 'undefined') return
+    applyAttribute(document.body, 'data-console-background', consoleBackground)
+  }, [consoleBackground])
+
+  const preference = useMemo<ThemePreference>(
+    () => normalizeThemePreference({ family, flavor, mode }, effectiveMode),
+    [family, flavor, mode, effectiveMode]
+  )
+
+  // Cookie first + localStorage mirror, so a reload (and the first-paint
+  // script) restores the exact family/flavor/mode triple. Also keeps the
+  // browser chrome colour in sync with the active palette.
+  useEffect(() => {
+    persistThemePreference(preference)
+    applyThemeColorMeta(preference.flavor)
+  }, [preference])
+
+  const setFamily = useCallback(
+    (value: ThemeFamily) => {
+      _setFamily(value)
+      _setFlavor(resolveFlavor(value, effectiveMode))
+    },
+    [effectiveMode]
+  )
+
+  const setFlavor = useCallback(
+    (value: ThemeFlavor) => {
+      const definition = getThemeFlavor(value)
+      if (!definition) return
+      _setFamily(definition.family)
+      _setFlavor(value)
+      // A manually picked flavor owns its appearance, so the mode follows it:
+      // dark-only flavors lock dark mode instead of leaving `html.dark` stale.
+      setTheme(definition.mode)
+    },
+    [setTheme]
+  )
 
   const setFont = useCallback((value: ThemeFont) => {
     _setFont(value)
@@ -198,36 +359,96 @@ export function ThemeCustomizationProvider(props: {
     )
   }, [])
 
+  const setCardSurface = useCallback((value: CardSurface) => {
+    _setCardSurface(value)
+    writeThemePreference(
+      THEME_STORAGE_KEYS.cardSurface,
+      value === DEFAULT_THEME_CUSTOMIZATION.cardSurface ? null : value
+    )
+  }, [])
+
+  const setMotion = useCallback((value: ThemeMotion) => {
+    _setMotion(value)
+    writeThemePreference(
+      THEME_STORAGE_KEYS.motion,
+      value === DEFAULT_THEME_CUSTOMIZATION.motion ? null : value
+    )
+  }, [])
+
+  const setConsoleBackground = useCallback((value: ConsoleBackground) => {
+    _setConsoleBackground(value)
+    writeThemePreference(
+      THEME_STORAGE_KEYS.consoleBackground,
+      value === DEFAULT_THEME_CUSTOMIZATION.consoleBackground ? null : value
+    )
+  }, [])
+
   const resetCustomization = useCallback(() => {
-    setPreset(DEFAULT_THEME_CUSTOMIZATION.preset)
+    _setFamily(DEFAULT_THEME_CUSTOMIZATION.family)
+    _setFlavor(resolveFlavor(DEFAULT_THEME_FAMILY, effectiveMode))
     setFont(DEFAULT_THEME_CUSTOMIZATION.font)
     setRadius(DEFAULT_THEME_CUSTOMIZATION.radius)
     setScale(DEFAULT_THEME_CUSTOMIZATION.scale)
     setContentLayout(DEFAULT_THEME_CUSTOMIZATION.contentLayout)
-  }, [setPreset, setFont, setRadius, setScale, setContentLayout])
+    setCardSurface(DEFAULT_THEME_CUSTOMIZATION.cardSurface)
+    setMotion(DEFAULT_THEME_CUSTOMIZATION.motion)
+    setConsoleBackground(DEFAULT_THEME_CUSTOMIZATION.consoleBackground)
+  }, [
+    effectiveMode,
+    setFont,
+    setRadius,
+    setScale,
+    setContentLayout,
+    setCardSurface,
+    setMotion,
+    setConsoleBackground,
+  ])
 
   const value = useMemo<ThemeCustomizationContextType>(
     () => ({
       defaults: DEFAULT_THEME_CUSTOMIZATION,
-      customization: { preset, font, radius, scale, contentLayout },
-      setPreset,
+      customization: {
+        preset: DEFAULT_THEME_CUSTOMIZATION.preset,
+        family,
+        flavor,
+        font,
+        radius,
+        scale,
+        contentLayout,
+        cardSurface,
+        motion,
+        consoleBackground,
+      },
+      setFamily,
+      setFlavor,
       setFont,
       setRadius,
       setScale,
       setContentLayout,
+      setCardSurface,
+      setMotion,
+      setConsoleBackground,
       resetCustomization,
     }),
     [
-      preset,
+      family,
+      flavor,
       font,
       radius,
       scale,
       contentLayout,
-      setPreset,
+      cardSurface,
+      motion,
+      consoleBackground,
+      setFamily,
+      setFlavor,
       setFont,
       setRadius,
       setScale,
       setContentLayout,
+      setCardSurface,
+      setMotion,
+      setConsoleBackground,
       resetCustomization,
     ]
   )

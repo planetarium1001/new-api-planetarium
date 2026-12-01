@@ -32,7 +32,28 @@ export {
   openExternalSpeedTest,
   getDefaultPingStatus,
 } from './api-info'
-export { processChartData, processUserChartData } from './charts'
+export {
+  getDashboardChartColors,
+  processChartData,
+  processUserChartData,
+} from './charts'
+export {
+  CHART_SURFACE_STROKE_ALPHA,
+  resolveChartSurfaceStroke,
+  withAlpha,
+} from './chart-tokens'
+export {
+  DASHBOARD_MODEL_SERIES_FIELD,
+  DASHBOARD_USER_SERIES_FIELD,
+  chartLegendItems,
+  chartSeriesNames,
+  filterChartSpec,
+  type ChartSeriesEntry,
+} from './chart-series'
+export {
+  useDashboardChartLegend,
+  type DashboardChartLegend,
+} from './use-dashboard-chart-legend'
 export {
   buildDashboardFlowData,
   buildFlowSankeySpec,

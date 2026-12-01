@@ -9,4 +9,33 @@ docs
 .gocache
 /web/node_modules
 /web/dist
+
+# ── fork 专有 / 本机私有目录（0.0.8 安全修复 P0-1）────────────────────────────
+# 这些目录只在开发机存在，绝不能进构建上下文：.workflow/local/ 含部署私钥、
+# 管理员凭据与会话 profile；.dsh/ 是本地 harness 配置；reports/ 是同步运行产物。
+.workflow
+.workflow-*
+.dsh
+deploy/upstream/reports
+scratch
+.local-tests
+
+# ── 运行产物 / 日志 / 数据库（避免把内网数据烤进镜像层）──────────────────────
+logs
+*.log
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.bundle
+*.patch
+
+# ── 环境文件（0.1.0 卫生）：真实凭据只存在部署机，绝不能被烤进构建上下文 ────────
+.env
+.env.*
+
+# 保留第三方声明：镜像 /licenses/ 需要它（上面的 *.md 规则会误伤；LICENSE 与
+# NOTICE 没有 .md 后缀，不受该规则影响）。
 !THIRD-PARTY-LICENSES.md

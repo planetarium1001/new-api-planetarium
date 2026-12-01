@@ -31,12 +31,11 @@ import type {
   FlowRole,
   FlowSummary,
   ProcessedFlowData,
+  VChartSpec,
 } from '@/features/dashboard/types'
 
+import { withAlpha } from './chart-tokens'
 import { getDashboardChartColors } from './charts'
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type VChartSpec = Record<string, any>
 
 type FlowMetrics = {
   quota: number
@@ -98,11 +97,22 @@ const DEFAULT_FLOW_SANKEY_LABELS: FlowSankeyLabels = {
   share: 'Share',
 }
 
-const DEFAULT_FLOW_CHART_COLOR = '#1664FF'
-
-// Fallback when the caller does not pass the theme's text color.
+/**
+ * Neutral label colour for a Sankey spec built without the app's theme colour.
+ *
+ * In the app the caller always passes `--foreground` (resolved by
+ * `useThemeColor`) — the card only renders once that colour exists — so this
+ * neutral is what a spec built outside a themed document (unit tests, stories)
+ * falls back to. It is deliberately the only colour literal left in this file:
+ * every series colour comes from the flavor palette.
+ */
 const DEFAULT_FLOW_LABEL_COLOR = '#475569'
-const DEFAULT_FLOW_ACTIVE_STROKE = 'rgba(15, 23, 42, 0.7)'
+
+/** Outline opacity of a Sankey node, as a fraction of the label colour. */
+const FLOW_NODE_STROKE_ALPHA = 0.3
+
+/** Outline opacity of the active node/edge, as a fraction of the label colour. */
+const FLOW_ACTIVE_STROKE_ALPHA = 0.7
 
 const FLOW_NODE_KINDS: readonly FlowNodeKind[] = [
   'user',
@@ -281,39 +291,37 @@ function flowPathForStages(
 }
 
 function colorAt(index: number, palette?: readonly string[]): string {
-  const colors =
-    palette && palette.length > 0 ? palette : getDashboardChartColors(index + 1)
-  if (colors.length === 0) return DEFAULT_FLOW_CHART_COLOR
-  return colors[index % colors.length] ?? DEFAULT_FLOW_CHART_COLOR
+  const colors = colorPalette(index + 1, palette)
+  return colors[index % colors.length]
 }
 
 function colorPalette(
   colorCount: number,
   palette?: readonly string[]
 ): readonly string[] {
-  if (palette && palette.length > 0) return palette
-  const colors = getDashboardChartColors(colorCount)
-  return colors.length > 0 ? colors : [DEFAULT_FLOW_CHART_COLOR]
+  const colors =
+    palette && palette.length > 0
+      ? palette
+      : getDashboardChartColors(colorCount)
+  // `getDashboardChartColors` always returns the flavor palette, so the graph
+  // is never drawn without a colour; the empty case is only defensive.
+  return colors.length > 0 ? colors : getDashboardChartColors(1)
 }
 
+/**
+ * Translucent variant of a series colour, for Sankey links.
+ *
+ * Links are drawn much lighter than their source node; the alpha has to live in
+ * the colour string because the chart paints it directly.
+ */
 function alphaColor(
   color: string,
   alpha: number
 ): { color: string; alpha: number } {
-  const normalized = color.trim()
-  const hex = normalized.startsWith('#') ? normalized.slice(1) : normalized
-  if (!/^[0-9a-f]{6}$/i.test(hex)) {
-    return { color: normalized, alpha }
-  }
-
-  const value = Number.parseInt(hex, 16)
-  const red = (value >> 16) & 255
-  const green = (value >> 8) & 255
-  const blue = value & 255
-  return {
-    color: `rgba(${red}, ${green}, ${blue}, ${alpha.toFixed(2)})`,
-    alpha: 1,
-  }
+  const translucent = withAlpha(color, alpha)
+  return translucent
+    ? { color: translucent, alpha: 1 }
+    : { color: color.trim(), alpha }
 }
 
 function stableColorMap(
@@ -1128,8 +1136,19 @@ export function buildFlowSankeySpec(
   // the surrounding UI in every light/dark mode and theme preset.
   textColor?: string
 ): VChartSpec {
+  // Everything the Sankey outlines or labels is painted in the surrounding UI's
+  // text colour, so the graph stays inside the active flavor instead of using a
+  // fixed neutral. The card passes the resolved `--foreground`; the neutral
+  // below only covers a spec built outside a themed document.
   const labelColor = textColor ?? DEFAULT_FLOW_LABEL_COLOR
-  const activeStroke = textColor ?? DEFAULT_FLOW_ACTIVE_STROKE
+  // The highlighted outline stays the opaque text colour; the idle outline is
+  // softened so a dense Sankey keeps readable node edges.
+  const activeStroke =
+    textColor ??
+    withAlpha(DEFAULT_FLOW_LABEL_COLOR, FLOW_ACTIVE_STROKE_ALPHA) ??
+    DEFAULT_FLOW_LABEL_COLOR
+  const nodeStroke =
+    withAlpha(labelColor, FLOW_NODE_STROKE_ALPHA) ?? activeStroke
   return {
     type: 'sankey',
     data: [
@@ -1235,9 +1254,7 @@ export function buildFlowSankeySpec(
           return 0.92
         },
         stroke: (datum: Record<string, unknown>) =>
-          sankeyDatumFlag(datum, 'highlighted')
-            ? activeStroke
-            : 'rgba(148, 163, 184, 0.45)',
+          sankeyDatumFlag(datum, 'highlighted') ? activeStroke : nodeStroke,
         lineWidth: (datum: Record<string, unknown>) =>
           sankeyDatumFlag(datum, 'highlighted') ? 1.5 : 1,
         cursor: 'pointer',

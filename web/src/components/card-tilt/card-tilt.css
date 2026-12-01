@@ -1,0 +1,68 @@
+/*
+Copyright (C) 2023-2026 QuantumNous
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+For commercial licensing, please contact support@quantumnous.com
+*/
+/* Neighbouring card tilt (design §B).
+ *
+ * The field only writes `--tilt-rx` / `--tilt-ry`; the whole motion therefore
+ * lives in one transform, which the compositor can run without touching layout,
+ * paint order or hit-testing. `will-change` is scoped to the frames where the
+ * card actually moves, so a page full of resting cards keeps no compositor
+ * layers alive.
+ *
+ * There is deliberately no transition here: the spring in `tilt-field.ts` already
+ * animates the value frame by frame, and a CSS transition would fight it.
+ */
+[data-card-tilt] {
+  transform: translate3d(0, 0, 0) perspective(1000px)
+    rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg));
+  transform-origin: 50% 50%;
+  backface-visibility: hidden;
+}
+
+[data-card-tilt][data-tilt-active='true'] {
+  will-change: transform;
+}
+
+/* Decorative-motion preference (theme sheet → `body[data-card-motion]`).
+ *
+ * The hook does not register a card while the preference is `off`, so this rule
+ * is the belt-and-braces layer: it also flattens a card that still carries
+ * `data-card-tilt` from an earlier mount, a stale stylesheet or a client that
+ * flipped the attribute without React re-rendering. Two attribute selectors
+ * outrank the single-attribute rules above, and the block sits after the
+ * active-state rule so `will-change` is reset there too. */
+[data-card-motion='off'] [data-card-tilt] {
+  transform: none;
+  will-change: auto;
+}
+
+/* Capability fallbacks: the hook does not register on these devices, but a card
+ * rendered by an older client or a stale stylesheet must still sit flat. */
+@media (prefers-reduced-motion: reduce) {
+  [data-card-tilt] {
+    transform: none;
+    will-change: auto;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  [data-card-tilt] {
+    transform: none;
+    will-change: auto;
+  }
+}

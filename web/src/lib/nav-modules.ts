@@ -34,13 +34,29 @@ export type HeaderNavModules = {
   [key: string]: boolean | ModuleAccess
 }
 
-const DEFAULT_HEADER_NAV_MODULES: HeaderNavModules = {
-  home: true,
+/**
+ * Default header modules for this fork.
+ *
+ * 星枢 0.0.7 removed the public top bar's navigation links: the bar now renders
+ * only the brand and the theme switch, and the docs entry comes from
+ * `status.docs_link` in the footer. Nothing in the public shell reads this
+ * object any more. Only `pricing` and `rankings` still have consumers — the
+ * `/market` and `/rankings` router guards resolve them through
+ * {@link getModuleAccessForGuard} — so `home`, `console`, `docs` and `about` are
+ * parsed and persisted for settings-snapshot compatibility but no longer drive
+ * any rendering. In particular, the admin `docs` toggle is not a second source
+ * of truth for the footer documentation link.
+ *
+ * Parsing remains fail-open: an absent, blank, or unparsable setting keeps
+ * these defaults, while every stored key overrides the matching entry.
+ */
+export const DEFAULT_HEADER_NAV_MODULES: HeaderNavModules = {
+  home: false,
   console: true,
   pricing: { enabled: true, requireAuth: false },
-  rankings: { enabled: true, requireAuth: false },
+  rankings: { enabled: false, requireAuth: false },
   docs: true,
-  about: true,
+  about: false,
 }
 
 const DEFAULTS: Record<HeaderNavModule, ModuleAccess> = {
@@ -160,9 +176,8 @@ export function getModuleAccessFromStatus(
 /**
  * Read module access synchronously from the persisted status snapshot.
  *
- * For render paths that cannot await, such as deciding whether to show a nav
- * item. Never issues a request; use {@link getModuleAccessForGuard} when the
- * caller can await.
+ * For synchronous render paths such as a route guard. Never issues a request;
+ * use {@link getModuleAccessForGuard} when the caller can await.
  */
 export function getModuleAccess(module: HeaderNavModule): ModuleAccess {
   return getModuleAccessFromStatus(readCachedStatus(), module)
@@ -194,15 +209,74 @@ export async function getModuleAccessForGuard(
 }
 
 /**
+ * Sidebar modules retired for good (fork · 星枢 0.0.3).
+ *
+ * 游乐场与聊天已从产品表面退役：侧栏注册表不再列出它们，设置页默认段也已删除。
+ * The admin `SidebarModulesAdmin` snapshot can still carry a `chat` section from
+ * an older install, and the client-side defaults never take part in this guard,
+ * so the retirement has to be enforced here instead of only by removing the
+ * defaults. Keeping the check in this fork-owned module is also what lets the
+ * upstream `/playground` guard redirect on its own — it calls
+ * {@link isSidebarModuleEnabled}, which now fails closed for these keys — so no
+ * upstream route file needs a fork hunk. Do not re-enable these keys without
+ * also restoring the routes, the sidebar group and the settings defaults.
+ */
+export const RETIRED_SIDEBAR_MODULES: ReadonlySet<string> = new Set([
+  'chat.playground',
+  'chat.chat',
+])
+
+/**
+ * Whether a `{section}.{module}` sidebar module is retired.
+ *
+ * Unconditional and independent of the status snapshot: a retired module can
+ * never become visible again through the backend setting, the user overlay or
+ * a not-yet-loaded status.
+ */
+export function isRetiredSidebarModule(
+  section: string,
+  module: string
+): boolean {
+  return RETIRED_SIDEBAR_MODULES.has(`${section}.${module}`)
+}
+
+/**
+ * Whether a route is retired from the product surface (fork · 星枢 0.0.3).
+ *
+ * `/playground` and `/chat/*` are hard-blocked even on a direct URL: the
+ * playground route guard reads {@link isSidebarModuleEnabled} and redirects by
+ * itself, while the fork-owned `routes/_authenticated/chat/$chatId.tsx` calls
+ * this function before its loader. Legacy `/console/playground` and
+ * `/console/chat/:id` links are normalised by `lib/legacy-route.ts` first, so
+ * they arrive here as `/playground` and `/chat/*` and match as well.
+ *
+ * Paths are compared on their exact segment boundaries (`/chat` and `/chat/*`,
+ * never `/chat2link`), and a trailing slash is ignored.
+ */
+export function isRetiredRoute(pathname: string): boolean {
+  const path =
+    pathname.length > 1 && pathname.endsWith('/')
+      ? pathname.slice(0, -1)
+      : pathname
+
+  if (path === '/playground') return true
+  return path === '/chat' || path.startsWith('/chat/')
+}
+
+/**
  * Whether an admin sidebar entry is enabled by `SidebarModulesAdmin`.
  *
  * Fails open: an absent, blank, or unparsable configuration keeps every module
  * visible, so a status read that has not landed yet cannot blank the sidebar.
+ * Retired modules are the one exception — they are checked first and always
+ * report `false`.
  */
 export function isSidebarModuleEnabled(
   section: string,
   module: string
 ): boolean {
+  if (isRetiredSidebarModule(section, module)) return false
+
   const status = readCachedStatus()
   if (!status) return true
 

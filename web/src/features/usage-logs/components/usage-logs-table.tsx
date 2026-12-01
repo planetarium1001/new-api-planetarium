@@ -54,14 +54,17 @@ import { useLogsViewScope, type LogsViewAccess } from './usage-logs-provider'
 
 const route = getRouteApi('/_authenticated/usage-logs/$section')
 
+// Row tints stay inside the flavour palette: the row sits on the opaque card
+// face painted by `DataTableView`, so a token tint is the only thing the alpha
+// is mixed with (no starfield bleed, no per-flavour hardcoded swatches).
 const logTypeRowTint: Record<number, string> = {
-  [LOG_TYPE_ENUM.ERROR]: 'bg-rose-50/40 dark:bg-rose-950/20',
-  [LOG_TYPE_ENUM.REFUND]: 'bg-blue-50/30 dark:bg-blue-950/15',
+  [LOG_TYPE_ENUM.ERROR]: 'bg-destructive/10',
+  [LOG_TYPE_ENUM.REFUND]: 'bg-info/10',
 }
 
 // Warning tint for logs where a quota conversion saturated (admin-only marker).
 // Takes precedence over the per-type tint since it flags a billing anomaly.
-const quotaSaturationRowTint = 'bg-amber-50/60 dark:bg-amber-950/25'
+const quotaSaturationRowTint = 'bg-warning/12'
 
 function getColumnVisibilityStorageKey(
   logCategory: LogCategory,

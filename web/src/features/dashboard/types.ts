@@ -235,8 +235,15 @@ export type PingStatusMap = Record<string, PingStatus>
 // Chart Types
 // ============================================================================
 
+/**
+ * A VChart spec, as produced by the dashboard's spec builders.
+ *
+ * The dashboard reads spec fields dynamically — tooltip callbacks receive
+ * datum records, colour scales are walked by the legend helpers — so the shape
+ * stays permissive on purpose instead of mirroring VChart's generic types.
+ */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type VChartSpec = Record<string, any>
+export type VChartSpec = Record<string, any>
 
 export interface ProcessedChartData {
   spec_pie: VChartSpec

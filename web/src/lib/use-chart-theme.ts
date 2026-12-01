@@ -20,6 +20,8 @@ import { useEffect, useRef, useState } from 'react'
 
 import { useTheme } from '@/context/theme-provider'
 
+import { getChartPalette } from './colors'
+
 /**
  * Lazy-load VChart's `ThemeManager` and switch its theme to follow the
  * resolved app theme (light / dark). Returns flags consumers can use to
@@ -58,4 +60,40 @@ export function useChartTheme() {
   }, [resolvedTheme])
 
   return { resolvedTheme, themeReady }
+}
+
+const THEME_ATTRIBUTES = ['class', 'data-theme-family', 'data-theme-flavor']
+
+/**
+ * Chart palette of the active flavor, re-resolved whenever the theme changes.
+ *
+ * Chart libraries cannot read the CSS tokens (`oklch()` / `color-mix()`), so the
+ * palette is resolved to plain colour strings here and handed to the chart. The
+ * observer mirrors `useThemeColor`: the light/dark class lives on `<html>` and
+ * the flavor attributes are mirrored on `<body>` by the customization provider,
+ * and both must re-trigger the resolution.
+ *
+ * @returns the eight `--chart-N` colours of the active flavor, in drawing order
+ * (`--chart-1` = `--primary`, `--chart-2` = the flavor's alternate accent).
+ */
+export function useChartPalette(): string[] {
+  const [palette, setPalette] = useState<string[]>(getChartPalette)
+
+  useEffect(() => {
+    const update = () => setPalette(getChartPalette())
+    update()
+
+    const observer = new MutationObserver(update)
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: THEME_ATTRIBUTES,
+    })
+    observer.observe(document.body, {
+      attributes: true,
+      attributeFilter: THEME_ATTRIBUTES,
+    })
+    return () => observer.disconnect()
+  }, [])
+
+  return palette
 }

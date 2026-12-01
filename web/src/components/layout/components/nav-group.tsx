@@ -52,61 +52,82 @@ import type {
   NavCollapsible,
   NavChatPresets,
   NavLink,
-  NavGroup as NavGroupProps,
+  NavGroup as BaseNavGroupProps,
 } from '../types'
 import { ChatPresetsItem } from './chat-presets-item'
+
+/** @internal The collapsed rail draws the short divider only between groups. */
+interface NavGroupProps extends BaseNavGroupProps {
+  showDivider?: boolean
+}
 
 /**
  * Sidebar navigation group component
  * Renders a group of navigation items, supporting regular links and collapsible submenus
  */
-export function NavGroup({ title, items }: NavGroupProps) {
+export function NavGroup({ title, items, showDivider }: NavGroupProps) {
   const { state, isMobile } = useSidebar()
   const href = useLocation({ select: (location) => location.href })
 
   return (
-    <SidebarGroup className='px-2 py-1'>
-      <SidebarGroupLabel className='text-muted-foreground/70 px-2 text-[11px] font-medium tracking-wider uppercase'>
-        {title}
-      </SidebarGroupLabel>
-      <SidebarMenu>
-        {items.map((item) => {
-          const key = `${item.title}-${item.url || item.type}`
+    <>
+      {/* Collapsed icon rail keeps a short divider in place of the zone label,
+       * but only *between* zones: `showDivider` skips the first group and the
+       * rule is a sibling of the group it introduces, so neither end of the
+       * rail carries a stray bar. */}
+      {showDivider ? (
+        <div
+          aria-hidden='true'
+          data-slot='sidebar-group-divider'
+          className='bg-sidebar-border mx-auto my-1 hidden h-px w-6 group-data-[collapsible=icon]:block'
+        />
+      ) : null}
+      <SidebarGroup className='px-2 py-3 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:py-1.5'>
+        {/* Zone label: 11px muted, normal case. Zones are separated by whitespace
+         * rather than rules, and uppercase + wide tracking is noise in CJK — the
+         * label is a quiet signpost, not a section banner. */}
+        <SidebarGroupLabel className='text-muted-foreground px-2 text-[11px] font-medium'>
+          {title}
+        </SidebarGroupLabel>
+        <SidebarMenu>
+          {items.map((item) => {
+            const key = `${item.title}-${item.url || item.type}`
 
-          // Special handling: dynamic chat presets list
-          if (item.type === 'chat-presets') {
-            return <ChatPresetsItem key={key} item={item as NavChatPresets} />
-          }
+            // Special handling: dynamic chat presets list
+            if (item.type === 'chat-presets') {
+              return <ChatPresetsItem key={key} item={item as NavChatPresets} />
+            }
 
-          // If no sub-items, render regular link
-          if (!item.items) {
+            // If no sub-items, render regular link
+            if (!item.items) {
+              return (
+                <SidebarMenuLink key={key} item={item as NavLink} href={href} />
+              )
+            }
+
+            // In collapsed state on non-mobile, render dropdown menu
+            if (state === 'collapsed' && !isMobile) {
+              return (
+                <SidebarMenuCollapsedDropdown
+                  key={key}
+                  item={item as NavCollapsible}
+                  href={href}
+                />
+              )
+            }
+
+            // Render collapsible menu
             return (
-              <SidebarMenuLink key={key} item={item as NavLink} href={href} />
-            )
-          }
-
-          // In collapsed state on non-mobile, render dropdown menu
-          if (state === 'collapsed' && !isMobile) {
-            return (
-              <SidebarMenuCollapsedDropdown
+              <SidebarMenuCollapsible
                 key={key}
                 item={item as NavCollapsible}
                 href={href}
               />
             )
-          }
-
-          // Render collapsible menu
-          return (
-            <SidebarMenuCollapsible
-              key={key}
-              item={item as NavCollapsible}
-              href={href}
-            />
-          )
-        })}
-      </SidebarMenu>
-    </SidebarGroup>
+          })}
+        </SidebarMenu>
+      </SidebarGroup>
+    </>
   )
 }
 
@@ -127,6 +148,9 @@ function SidebarMenuLink({ item, href }: { item: NavLink; href: string }) {
       <SidebarMenuButton
         isActive={checkIsActive(href, item)}
         tooltip={item.title}
+        // Always name the control: the collapsed rail hides the visual label
+        // (sr-only), and the tooltip only supplements it as a description.
+        aria-label={item.title}
         render={
           <Link
             to={item.url}
@@ -176,7 +200,9 @@ function SidebarMenuCollapsible({
     >
       <CollapsibleTrigger
         className='group/collapsible-trigger'
-        render={<SidebarMenuButton tooltip={item.title} />}
+        render={
+          <SidebarMenuButton tooltip={item.title} aria-label={item.title} />
+        }
       >
         {item.icon && <item.icon className='shrink-0' />}
         <span className='min-w-0 flex-1 truncate'>{item.title}</span>
@@ -227,6 +253,7 @@ function SidebarMenuCollapsedDropdown({
           render={
             <SidebarMenuButton
               tooltip={item.title}
+              aria-label={item.title}
               isActive={checkIsActive(href, item)}
             />
           }

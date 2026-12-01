@@ -38,35 +38,61 @@ export type SidebarSectionConfig = {
 
 export type SidebarModulesAdminConfig = Record<string, SidebarSectionConfig>
 
+/**
+ * Settings-page defaults for the reduced Planetarium navigation.
+ *
+ * Must stay in sync with `DEFAULT_HEADER_NAV_MODULES` in
+ * `web/src/lib/nav-modules.ts`: saving this form without touching a toggle
+ * writes the whole object back, so an all-enabled default here would undo the
+ * fork's navigation defaults at runtime.
+ *
+ * 星枢 0.0.7 stopped consuming `HeaderNavModules` for rendering. The public top
+ * bar shows only the brand and the theme switch, and the footer docs entry is
+ * driven solely by `general_setting.docs_link`, so the `home`, `console`, `docs`
+ * and `about` switches in this form have no runtime effect any more (the docs
+ * switch in particular is NOT a second source of truth for the footer link).
+ * Only `pricing`/`rankings` still have consumers, both in router guards
+ * (`/market` and `/rankings`); the inert switches are kept so an existing
+ * settings snapshot round-trips unchanged. Do not change the stored semantics
+ * here without a backend contract change.
+ */
 export const HEADER_NAV_DEFAULT: HeaderNavModulesConfig = {
-  home: true,
+  home: false,
   console: true,
   pricing: {
     enabled: true,
     requireAuth: false,
   },
   rankings: {
-    enabled: true,
+    enabled: false,
     requireAuth: false,
   },
   docs: true,
-  about: true,
+  about: false,
 }
 
+/**
+ * Settings-page defaults for the reduced sidebars.
+ *
+ * Must stay in sync with `DEFAULT_SIDEBAR_MODULES` in
+ * `web/src/hooks/use-sidebar-config.ts` for the same reason as
+ * {@link HEADER_NAV_DEFAULT}.
+ *
+ * The `chat` section (游乐场 + 会话) was retired in 星枢 0.0.3 and is not part of
+ * these defaults any more. A backend snapshot may still contain it; the form
+ * renders whatever `parseSidebarModulesAdmin` returns, so an old install only
+ * shows the stale switches until the next save, and the runtime never consults
+ * them (`lib/nav-modules.ts` reports the modules as retired).
+ */
 export const SIDEBAR_MODULES_DEFAULT: SidebarModulesAdminConfig = {
-  chat: {
-    enabled: true,
-    playground: true,
-    chat: true,
-  },
   console: {
     enabled: true,
     detail: true,
     token: true,
     log: true,
     audit: true,
-    midjourney: true,
-    task: true,
+    midjourney: false,
+    task: false,
   },
   personal: {
     enabled: true,
@@ -81,7 +107,7 @@ export const SIDEBAR_MODULES_DEFAULT: SidebarModulesAdminConfig = {
     redemption: true,
     user: true,
     setting: true,
-    subscription: true,
+    subscription: false,
   },
 }
 
