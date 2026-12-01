@@ -592,7 +592,7 @@ describe('brand row', () => {
   it('shows the short running version under the site name and links to about', async () => {
     await renderShell()
 
-    // 0.1.0-rc.1: the sidebar brand block, not the top bar, carries the release
+    // 0.1.0-rc.2: the sidebar brand block, not the top bar, carries the release
     // identity. The visible line is the short form; the full `/api/status`
     // string stays the tooltip and the accessible name.
     const header = sidebarHeader()
@@ -610,12 +610,12 @@ describe('brand row', () => {
   })
 
   it('prints the short form of a machine version string', async () => {
-    await renderShell({ status: { version: 'v0.1.0-rc.1+up.04dfcbb' } })
+    await renderShell({ status: { version: 'v0.1.0-rc.2+up.04dfcbb' } })
 
     const versionLink = within(sidebarHeader()).getByRole('link', {
-      name: 'v0.1.0-rc.1+up.04dfcbb',
+      name: 'v0.1.0-rc.2+up.04dfcbb',
     })
-    expect(versionLink.textContent).toBe('0.1.0-rc.1')
+    expect(versionLink.textContent).toBe('0.1.0-rc.2')
   })
 
   it.each([

@@ -1,3 +1,51 @@
+## 0.1.0-rc.2 — 2026-12-02
+
+This repository is a modified version of [new-api](https://github.com/QuantumNous/new-api).
+It is based on upstream commit `04dfcbb7128982d78b63a2ecb15f6d20c7305f44`; the changes
+described here were made on 2026-12-02 and are released as source tag
+[`planetarium/v0.1.0-rc.2`](https://github.com/planetarium1001/new-api-planetarium/tree/planetarium/v0.1.0-rc.2).
+This notice is given under AGPL-3.0 §5(a); the upstream `NOTICE` and its Section 7
+additional terms are reproduced verbatim in [`NOTICE`](NOTICE).
+
+### Release tooling fixes
+
+- `resolve-version.sh --write-version` without an argument works again: the default
+  write target is now derived from the source root after the root has been resolved,
+  instead of referencing it before resolution, which made the resolve step of the
+  image build workflow fail.
+- The "repository-root `VERSION` must stay 0 bytes" invariant is now enforced by
+  `--check` only. Value-printing modes no longer require an empty `VERSION`, so the
+  build sequence that writes `VERSION` and then reads the version back no longer
+  contradicts itself.
+- The source-snapshot assertions now run `--write-version` without an argument, check
+  the written value, and read the version back afterwards, so this path is covered
+  before a snapshot is pushed.
+
+### Workflow display names
+
+- The GitHub Actions workflows are named `CI` and `Build` consistently. The image
+  workflow still runs only on manual `workflow_dispatch`, uses no container registry,
+  and delivers images as downloadable artifacts.
+
+### Reproducing these changes
+
+The full diff from the upstream baseline is reproducible from a fresh clone:
+
+```bash
+git clone https://github.com/planetarium1001/new-api-planetarium.git
+cd new-api-planetarium
+git fetch --tags
+
+# summary, then the full diff
+git diff --stat 04dfcbb7128982d78b63a2ecb15f6d20c7305f44..planetarium/v0.1.0-rc.2
+git diff 04dfcbb7128982d78b63a2ecb15f6d20c7305f44..planetarium/v0.1.0-rc.2
+```
+
+The source tree at tag `planetarium/v0.1.0-rc.2` is the Corresponding Source for this
+release. Redistributing the software or offering it as a network service requires
+keeping `LICENSE`, `NOTICE`, `THIRD-PARTY-LICENSES.md`, and this file, and providing
+the source as described in AGPL-3.0 §4/§5/§13.
+
 ## 0.1.0-rc.1 — 2026-12-01
 
 This repository is a modified version of [new-api](https://github.com/QuantumNous/new-api).

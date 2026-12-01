@@ -163,7 +163,7 @@ function readCurrentVersion(root) {
     const file = join(root, name)
     if (existsSync(file)) {
       const value = readFileSync(file, 'utf8').trim()
-      // A release may carry a `-<prerelease>` suffix (e.g. 0.1.0-rc.1); the
+      // A release may carry a `-<prerelease>` suffix (e.g. 0.1.0-rc.2); the
       // historical-section comparison below only needs the x.y.z core.
       if (/^\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$/.test(value)) {
         return value
@@ -174,7 +174,7 @@ function readCurrentVersion(root) {
 }
 
 function versionParts(version) {
-  // Drop a `-<prerelease>` suffix so 0.1.0-rc.1 ranks as 0.1.0 when deciding
+  // Drop a `-<prerelease>` suffix so 0.1.0-rc.2 ranks as 0.1.0 when deciding
   // whether a CHANGELOG section is history (< the current release).
   return version
     .split('-')[0]

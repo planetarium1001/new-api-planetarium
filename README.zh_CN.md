@@ -40,6 +40,6 @@ docker run -d --name new-api -p 3000:3000 -v new-api-data:/data new-api:local
 
 ## 许可与致谢
 
-本项目采用 [GNU Affero General Public License v3.0](LICENSE) 许可，与本版本对应的源码为 [planetarium/v0.1.0-rc.1](https://github.com/planetarium1001/new-api-planetarium/tree/planetarium/v0.1.0-rc.1) 标签树。[`NOTICE`](NOTICE) 逐字保留上游声明，含 AGPLv3 第 7 条附加条款与署名，不得修改或删除。
+本项目采用 [GNU Affero General Public License v3.0](LICENSE) 许可，与本版本对应的源码为 [planetarium/v0.1.0-rc.2](https://github.com/planetarium1001/new-api-planetarium/tree/planetarium/v0.1.0-rc.2) 标签树。[`NOTICE`](NOTICE) 逐字保留上游声明，含 AGPLv3 第 7 条附加条款与署名，不得修改或删除。
 
 上游文档逐字节镜像于 [`upstream/`](upstream/README.md)，与上述基线一致。致谢 [QuantumNous](https://github.com/QuantumNous) 与 new-api 贡献者。
