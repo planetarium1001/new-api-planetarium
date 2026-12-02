@@ -25,9 +25,11 @@ For commercial licensing, please contact support@quantumnous.com
  * idle first render — so a full-width 100% bar lingered for `waitingTime` plus
  * the fade after each navigation.
  *
- * These tests pin the user-visible behaviour: no bar on first paint, nothing
- * for fast navigations (<150ms), a single start after the delay, exactly one
- * completion, and no bar at all under `prefers-reduced-motion`.
+ * These tests pin the user-visible behaviour: no bar on first paint, a bar that
+ * starts the moment a navigation is pending (intranet transitions can settle in
+ * well under 150ms), at least 500ms of visibility even when the route settles
+ * early, exactly one completion per transition, no leaked completion timers,
+ * and no bar at all under `prefers-reduced-motion`.
  */
 import { act, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -128,44 +130,75 @@ describe('navigation progress lifecycle', () => {
     expect(completeMock).not.toHaveBeenCalled()
   })
 
-  it('starts the bar only after 150ms of pending', () => {
+  it('starts the bar immediately when the router becomes pending', () => {
     showPending()
     render(<NavigationProgress />)
 
-    advance(149)
-    expect(continuousStartMock).not.toHaveBeenCalled()
-
     advance(1)
+
     expect(continuousStartMock).toHaveBeenCalledTimes(1)
   })
 
-  it('never shows a bar for a navigation that settles before the delay', () => {
+  it('keeps the bar visible for 500ms when the router settles earlier', () => {
+    showPending()
+    const view = render(<NavigationProgress />)
+
+    advance(1)
+    expect(continuousStartMock).toHaveBeenCalledTimes(1)
+
+    showIdle()
+    view.rerender(<NavigationProgress />)
+    expect(completeMock).not.toHaveBeenCalled()
+
+    advance(498)
+    expect(completeMock).not.toHaveBeenCalled()
+
+    advance(1)
+    expect(completeMock).toHaveBeenCalledTimes(1)
+
+    advance(1000)
+    expect(completeMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('completes immediately when the router settles after 500ms', () => {
+    showPending()
+    const view = render(<NavigationProgress />)
+
+    advance(600)
+    expect(continuousStartMock).toHaveBeenCalledTimes(1)
+
+    showIdle()
+    view.rerender(<NavigationProgress />)
+
+    expect(completeMock).toHaveBeenCalledTimes(1)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('does not complete twice or leak a timer when pending restarts quickly', () => {
     showPending()
     const view = render(<NavigationProgress />)
 
     advance(100)
     showIdle()
     view.rerender(<NavigationProgress />)
-    advance(1000)
-
-    expect(continuousStartMock).not.toHaveBeenCalled()
+    advance(100)
     expect(completeMock).not.toHaveBeenCalled()
-  })
 
-  it('completes a started bar exactly once when the router settles', () => {
+    // The pending completion for the first transition is still queued; a new
+    // pending must cancel it instead of completing twice later.
+    advance(1)
     showPending()
-    const view = render(<NavigationProgress />)
-    advance(150)
-    expect(continuousStartMock).toHaveBeenCalledTimes(1)
+    view.rerender(<NavigationProgress />)
+    expect(continuousStartMock).toHaveBeenCalledTimes(2)
+    expect(completeMock).not.toHaveBeenCalled()
 
+    advance(500)
     showIdle()
     view.rerender(<NavigationProgress />)
-    expect(completeMock).toHaveBeenCalledTimes(1)
-
-    // Staying idle must not complete (and thus restart) the bar again.
-    view.rerender(<NavigationProgress />)
     advance(1000)
+
     expect(completeMock).toHaveBeenCalledTimes(1)
+    expect(vi.getTimerCount()).toBe(0)
   })
 
   it('never shows a bar when reduced motion is requested', () => {
@@ -181,15 +214,17 @@ describe('navigation progress lifecycle', () => {
     expect(completeMock).not.toHaveBeenCalled()
   })
 
-  it('configures the bar to disappear as soon as it completes', () => {
+  it('configures the bar with the theme accent colour and full-width hold', () => {
     render(<NavigationProgress />)
 
-    // `waitingTime: 0` removes the 1s full-width hang and `shadow: false` the
-    // 10px glow (which the library parks at `left: -5.5%` after a reset).
+    // `waitingTime: 200` keeps the bar at 100% long enough to read as “冲到底”,
+    // `color: var(--primary)` is the theme accent (muted-foreground was
+    // invisible in dark mode), and `shadow: false` removes the 10px glow the
+    // library parks at `left: -5.5%` after a reset.
     expect(barProps.current).toMatchObject({
-      color: 'var(--muted-foreground)',
+      color: 'var(--primary)',
       height: 2,
-      waitingTime: 0,
+      waitingTime: 200,
       transitionTime: 200,
       loaderSpeed: 200,
       shadow: false,

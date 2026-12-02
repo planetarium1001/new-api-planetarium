@@ -43,7 +43,7 @@ For commercial licensing, please contact support@quantumnous.com
  * The version file name is discovered by pattern rather than hard-coded so this
  * script never carries a retired brand term; tag/version/release equality is
  * enforced strictly (a bump that forgets one surface fails the gate). The
- * version file may end in a `-<prerelease>` suffix (e.g. `0.1.0-rc.2`); the
+ * version file may end in a `-<prerelease>` suffix (e.g. `0.1.0-rc.3`); the
  * machine anchors below add the `v` / `planetarium/v` prefix.
  *
  * Two run modes, detected from repository evidence (never from `.git` or a
@@ -79,9 +79,9 @@ const UPSTREAM_REFS = [
 // human-readable version from `PLANETARIUM_VERSION`; the machine forms add a
 // `v` (running version / tag) or `planetarium/v` (source tag) prefix.
 const SOURCE_URL =
-  'https://github.com/planetarium1001/new-api-planetarium/tree/planetarium/v0.1.0-rc.2'
-const SOURCE_TAG = 'planetarium/v0.1.0-rc.2'
-const RELEASE_VERSION = '0.1.0-rc.2'
+  'https://github.com/planetarium1001/new-api-planetarium/tree/planetarium/v0.1.0-rc.3'
+const SOURCE_TAG = 'planetarium/v0.1.0-rc.3'
+const RELEASE_VERSION = '0.1.0-rc.3'
 const FORK_FIRST_MODIFICATION_DATE = '2026-11-27'
 
 const ROOT_FILES = {

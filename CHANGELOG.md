@@ -1,3 +1,42 @@
+## 0.1.0-rc.3 — 2026-12-02
+
+This repository is a modified version of [new-api](https://github.com/QuantumNous/new-api).
+It is based on upstream commit `04dfcbb7128982d78b63a2ecb15f6d20c7305f44`; the changes
+described here were made on 2026-12-02 and are released as source tag
+[`planetarium/v0.1.0-rc.3`](https://github.com/planetarium1001/new-api-planetarium/tree/planetarium/v0.1.0-rc.3).
+This notice is given under AGPL-3.0 §5(a); the upstream `NOTICE` and its Section 7
+additional terms are reproduced verbatim in [`NOTICE`](NOTICE).
+
+### Top navigation loading bar
+
+- The 2px navigation loading bar at the top of the page now appears on every route
+  change and stays visible for at least 500 ms; after reaching 100% it holds its full
+  width for 200 ms. Previously, on fast intranet navigations the transition often
+  settled before the bar had rendered, so it was rarely seen.
+- The bar uses the theme accent colour (`--primary`). It previously used the muted
+  foreground colour, which was nearly invisible on dark themes.
+- The bar still respects `prefers-reduced-motion`, and keeps the upstream
+  `react-top-loading-bar` design: fixed to the top, full width, and 2px high.
+
+### Reproducing these changes
+
+The full diff from the upstream baseline is reproducible from a fresh clone:
+
+```bash
+git clone https://github.com/planetarium1001/new-api-planetarium.git
+cd new-api-planetarium
+git fetch --tags
+
+# summary, then the full diff
+git diff --stat 04dfcbb7128982d78b63a2ecb15f6d20c7305f44..planetarium/v0.1.0-rc.3
+git diff 04dfcbb7128982d78b63a2ecb15f6d20c7305f44..planetarium/v0.1.0-rc.3
+```
+
+The source tree at tag `planetarium/v0.1.0-rc.3` is the Corresponding Source for this
+release. Redistributing the software or offering it as a network service requires
+keeping `LICENSE`, `NOTICE`, `THIRD-PARTY-LICENSES.md`, and this file, and providing
+the source as described in AGPL-3.0 §4/§5/§13.
+
 ## 0.1.0-rc.2 — 2026-12-02
 
 This repository is a modified version of [new-api](https://github.com/QuantumNous/new-api).

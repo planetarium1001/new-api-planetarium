@@ -46,7 +46,7 @@ vi.mock('@/components/layout/components/public-header', () => ({
 installCanvasStubHooks()
 
 const SOURCE_REPOSITORY_URL =
-  'https://github.com/planetarium1001/new-api-planetarium/tree/planetarium/v0.1.0-rc.2'
+  'https://github.com/planetarium1001/new-api-planetarium/tree/planetarium/v0.1.0-rc.3'
 const UPSTREAM_REPOSITORY_URL = 'https://github.com/QuantumNous/new-api'
 
 /** The footer reads `/api/status` from the shared cache; seed it, do not fetch. */
