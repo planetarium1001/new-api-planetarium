@@ -49,7 +49,7 @@ type AppHeaderProps = {
  * balance → notifications → preferences and owns the right edge with `ms-auto`,
  * so the wallet is not buried in the sidebar.
  *
- * 星枢 0.1.0-rc.4: this cluster carries no version element. The running version
+ * 星枢 0.1.0-rc.5: this cluster carries no version element. The running version
  * lives on the second line of the sidebar brand block (`SystemBrand`), which
  * links to the About page, so the header keeps the same three actions in every
  * state — no gap is reserved for a badge that may not render.

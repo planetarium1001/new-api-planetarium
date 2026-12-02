@@ -33,6 +33,17 @@ const { toastSuccessMock, toastErrorMock, writeTextMock } = vi.hoisted(() => ({
   writeTextMock: vi.fn(),
 }))
 
+// The shared helper is exercised in its own tests; here we only pin that the
+// code block routes through it (so the execCommand fallback applies) instead of
+// calling navigator.clipboard directly.
+const { copyToClipboardMock } = vi.hoisted(() => ({
+  copyToClipboardMock: vi.fn(),
+}))
+
+vi.mock('@/lib/copy-to-clipboard', () => ({
+  copyToClipboard: copyToClipboardMock,
+}))
+
 vi.mock('sonner', () => ({
   toast: { success: toastSuccessMock, error: toastErrorMock },
 }))
@@ -48,11 +59,7 @@ function renderCopyButton() {
 beforeEach(() => {
   toastSuccessMock.mockClear()
   toastErrorMock.mockClear()
-  writeTextMock.mockReset()
-  Object.defineProperty(globalThis.navigator, 'clipboard', {
-    configurable: true,
-    value: { writeText: writeTextMock },
-  })
+  copyToClipboardMock.mockReset()
 })
 
 afterEach(() => {
@@ -61,13 +68,13 @@ afterEach(() => {
 
 describe('CodeBlockCopyButton feedback', () => {
   test('shows the copied toast after the code reaches the clipboard', async () => {
-    writeTextMock.mockResolvedValue(undefined)
+    copyToClipboardMock.mockResolvedValue(true)
     const { getByRole } = renderCopyButton()
 
     getByRole('button', { name: 'Copy code' }).click()
 
     await vi.waitFor(() => {
-      expect(writeTextMock).toHaveBeenCalledWith(
+      expect(copyToClipboardMock).toHaveBeenCalledWith(
         'curl https://example.test/v1/models'
       )
       expect(toastSuccessMock).toHaveBeenCalledTimes(1)
@@ -76,8 +83,8 @@ describe('CodeBlockCopyButton feedback', () => {
     expect(toastErrorMock).not.toHaveBeenCalled()
   })
 
-  test('shows an error toast when the clipboard rejects', async () => {
-    writeTextMock.mockRejectedValue(new Error('denied'))
+  test('shows an error toast when every copy method fails', async () => {
+    copyToClipboardMock.mockResolvedValue(false)
     const { getByRole } = renderCopyButton()
 
     getByRole('button', { name: 'Copy code' }).click()

@@ -45,10 +45,6 @@ const MOTTO = 'Scattered stars become streams; gathered, they become the pivot.'
 const BRAND_FOOTNOTE = '© {{year}} Planetarium · 星枢'
 const ENDPOINT_LABEL = 'Planetarium service endpoint'
 
-// Spelled in two parts so this guard never writes the private deployment domain
-// into the tree the privacy audit scans.
-const DEPLOYMENT_DOMAIN = ['planetarium1001', 'com'].join('.')
-
 // index.html is copied verbatim into every published snapshot, so the document
 // head is part of the brand-surface contract asserted here.
 const indexHtml = readFileSync(
@@ -338,7 +334,10 @@ describe('site identity neutrality', () => {
     // ac-13: the document head travels with every source snapshot; a social
     // preview image or a hardcoded service host would leak the operator's
     // domain into the repository.
-    expect(indexHtml).not.toContain(DEPLOYMENT_DOMAIN)
+    // Assert the absence of *any* absolute URL rather than one known domain:
+    // it is the stronger guarantee, and it keeps this guard from having to
+    // spell the operator's domain in a file that ships in the public snapshot.
+    expect(indexHtml).not.toMatch(/\bhttps?:\/\/[^\s"'<>]+/i)
     expect(indexHtml).not.toMatch(/og:image/)
     expect(indexHtml).not.toMatch(/twitter:image/)
   })

@@ -3,29 +3,29 @@
 # 许可证：AGPL-3.0，见仓库根 LICENSE / NOTICE；上游：https://github.com/QuantumNous/new-api
 #
 # 两个真相源：
-#   PLANETARIUM_VERSION        星枢版本（受跟踪单行文件，如 0.1.0-rc.4）
-#   上游基线 SHA              私有树 = deploy/upstream/base.conf 的 UPSTREAM_SHA；
+#   PLANETARIUM_VERSION        星枢版本（受跟踪单行文件，如 0.1.0-rc.5）
+#   上游基线 SHA              来源见下方「源码根识别」；
 #                             公开树 = 注入在根目录的 PLANETARIUM_UPSTREAM_BASE 单行文件
 #
 # 产出：
-#   版本串 VER    = v<PLANETARIUM_VERSION>+up.<基线前 7 位>   → v0.1.0-rc.4+up.04dfcbb
-#   OCI tag TAG   = VER 的 '+' 换成 '-'                       → v0.1.0-rc.4-up.04dfcbb
-#   公开 tag      = planetarium/v<PLANETARIUM_VERSION>         → planetarium/v0.1.0-rc.4
+#   版本串 VER    = v<PLANETARIUM_VERSION>+up.<基线前 7 位>   → v0.1.0-rc.5+up.04dfcbb
+#   OCI tag TAG   = VER 的 '+' 换成 '-'                       → v0.1.0-rc.5-up.04dfcbb
+#   公开 tag      = planetarium/v<PLANETARIUM_VERSION>         → planetarium/v0.1.0-rc.5
 #   （OCI tag 字符集 [A-Za-z0-9_][A-Za-z0-9._-]{0,127}，'+' 非法；不换字符 docker build
 #   会直接报 invalid reference format。公开 tag 与快照导出的 --ref 严格同值。）
 #
 # PLANETARIUM_VERSION 形状：x.y.z 或 x.y.z-<prerelease>（字母/数字/点/连字符，如
-# 0.1.0-rc.4）；不带 v 前缀、不带 +up.<base> 构建元数据。仍拒绝 '+'、四段主体
+# 0.1.0-rc.5）；不带 v 前缀、不带 +up.<base> 构建元数据。仍拒绝 '+'、四段主体
 # （x.y.z.w）与空段。
 #
-# 源码根识别（关键：公开快照树把本脚本注入到根目录，私有树放在 deploy/ci/）：
+# 源码根识别（本脚本既可位于仓库根的公开快照形态，也可位于 deploy/ci/ 的开发形态）：
 #   1) 脚本所在目录有 main.go  → 根 = 脚本目录（公开树形态）
-#   2) 否则                    → 根 = 脚本目录向上两级（私有树 deploy/ci/ 形态）
+#   2) 否则                    → 根 = 脚本目录向上两级（deploy/ci/ 形态）
 #   3) --root <dir> 可显式覆盖
 #
 # 上游基线解析顺序（禁止把 unknown 写进版本串；全部拿不到即退出 3）：
 #   1) --upstream-base <sha>
-#   2) <root>/deploy/upstream/base.conf 的 UPSTREAM_SHA（私有树）
+#   2) <root>/deploy/upstream/base.conf 的 UPSTREAM_SHA（开发仓形态）
 #   3) <root>/PLANETARIUM_UPSTREAM_BASE 单行 sha（公开快照树注入）
 #   4) git -C <root> rev-parse --short=7 HEAD^（公开仓覆盖 commit 的 parent = 上游 tip）
 #
@@ -39,7 +39,7 @@
 #   ./resolve-version.sh --check               # 契约自检（tag 字符集、VERSION 0 字节、基线来源）
 #   ./resolve-version.sh --write-version       # 写仓库根 VERSION（CI 构建前一次；不要提交）
 #   ./resolve-version.sh --write-version <path>
-#   ./resolve-version.sh --override v0.1.0-rc.4+up.04dfcbb   # workflow_dispatch 手工指定版本串
+#   ./resolve-version.sh --override v0.1.0-rc.5+up.04dfcbb   # workflow_dispatch 手工指定版本串
 #   ./resolve-version.sh --upstream-base 04dfcbb71...   # 显式指定上游基线
 #   ./resolve-version.sh --root <dir>          # 源码根（默认按上面的规则识别）
 #

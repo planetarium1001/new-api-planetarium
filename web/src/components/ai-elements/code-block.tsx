@@ -53,6 +53,7 @@ import type { BundledLanguage } from 'shiki'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import { copyToClipboard as copyToClipboardUtil } from '@/lib/copy-to-clipboard'
 import {
   Tooltip,
   TooltipContent,
@@ -654,24 +655,23 @@ export const CodeBlockCopyButton = ({
   const { code } = useContext(CodeBlockContext)
 
   const copyToClipboard = async () => {
-    if (typeof window === 'undefined' || !navigator?.clipboard?.writeText) {
+    // Shared helper: tries the async Clipboard API and falls back to
+    // document.execCommand('copy'). The Clipboard API only exists in a secure
+    // context (HTTPS or localhost), so a plain-HTTP LAN deployment would
+    // otherwise fail every copy with "clipboard unavailable".
+    const copied = await copyToClipboardUtil(code)
+    if (!copied) {
       onError?.(new Error('Clipboard API not available'))
       toast.error(t('Failed to copy to clipboard'))
       return
     }
 
-    try {
-      await navigator.clipboard.writeText(code)
-      setIsCopied(true)
-      onCopy?.()
-      // Same top toast as the other copy affordances (e.g. the onboarding
-      // request example); the icon swap alone is easy to miss in long code.
-      toast.success(t('Copied to clipboard'))
-      setTimeout(() => setIsCopied(false), timeout)
-    } catch (error) {
-      onError?.(error as Error)
-      toast.error(t('Failed to copy to clipboard'))
-    }
+    setIsCopied(true)
+    onCopy?.()
+    // Same top toast as the other copy affordances (e.g. the onboarding
+    // request example); the icon swap alone is easy to miss in long code.
+    toast.success(t('Copied to clipboard'))
+    setTimeout(() => setIsCopied(false), timeout)
   }
 
   const Icon = isCopied ? CheckIcon : CopyIcon

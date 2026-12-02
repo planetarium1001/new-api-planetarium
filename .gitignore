@@ -45,7 +45,7 @@ service/openaicompat/chat_responses_live_local_test.go
 go.work
 go.work.sum
 
-# === WORKFLOW: ignore start ===
+# === 本地工具与编辑器临时文件 ===
 .DS_Store
 Thumbs.db
 .venv/
@@ -56,14 +56,11 @@ __pycache__/
 .coverage
 *.log
 .workflow-backup-*/
-# === WORKFLOW: ignore end ===
-
-# Upstream env template kept locally only; the workflow commit gate forbids .env* paths.
+# Upstream env template kept locally only.
 /.env.example
 
 # deploy/upstream：本地同步报告与门禁日志（脚本运行产物，不入库；策略与 base.conf 仍受跟踪）
 deploy/upstream/reports/
 
-# publish-snapshot.sh 的默认输出（.workflow/local/snapshot/）已随 .workflow/local 忽略；
-# 显式 --tarball dist/... 时也不入库。
+# 发布快照的默认输出目录已被忽略；显式指定 dist/... 时同样不入库。
 /dist/

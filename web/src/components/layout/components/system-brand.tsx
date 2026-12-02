@@ -46,10 +46,10 @@ type SystemBrandProps = {
  * - inline: compact pill in the top app bar; clicking navigates to home (/)
  * - sidebar: stacked card in the sidebar header (display only)
  *
- * 星枢 0.1.0-rc.4: the sidebar card carries the running version as its second
+ * 星枢 0.1.0-rc.5: the sidebar card carries the running version as its second
  * line, under the logo and site name — the one place in the console where the
  * release identity is visible (the top bar has no version element). The line is
- * a link to `/about` showing only the short form (`0.1.0-rc.4`), with the full
+ * a link to `/about` showing only the short form (`0.1.0-rc.5`), with the full
  * `/api/status` string on `title`/`aria-label`; an empty or unknown version
  * renders no line at all, never an "Unknown version" placeholder.
  */

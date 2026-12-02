@@ -1,3 +1,44 @@
+## 0.1.0-rc.5 — 2026-12-03
+
+This repository is a modified version of [new-api](https://github.com/QuantumNous/new-api).
+It is based on upstream commit `04dfcbb7128982d78b63a2ecb15f6d20c7305f44`; the changes
+described here were made on 2026-12-03 and are released as source tag
+[`planetarium/v0.1.0-rc.5`](https://github.com/planetarium1001/new-api-planetarium/tree/planetarium/v0.1.0-rc.5).
+This notice is given under AGPL-3.0 §5(a); the upstream `NOTICE` and its Section 7
+additional terms are reproduced verbatim in [`NOTICE`](NOTICE).
+
+### Code block copy over plain HTTP
+
+- Copying a code block no longer has to fail on a deployment reached over plain HTTP
+  on a LAN address (an intranet or preview host): the copy action tries the async
+  Clipboard API first and, when it is unavailable or rejects the write, falls back to
+  `document.execCommand('copy')` with a temporary textarea that is removed afterwards.
+- Previously the copy button called `navigator.clipboard.writeText` directly. Browsers
+  only expose `navigator.clipboard` in a secure context (HTTPS or localhost), so over
+  plain HTTP every copy failed with "Failed to copy to clipboard" even though the
+  legacy copy command still worked.
+- This covers the API sample in the model marketplace, playground messages, the
+  balance query dialog, and code blocks in rendered responses.
+
+### Reproducing these changes
+
+The full diff from the upstream baseline is reproducible from a fresh clone:
+
+```bash
+git clone https://github.com/planetarium1001/new-api-planetarium.git
+cd new-api-planetarium
+git fetch --tags
+
+# summary, then the full diff
+git diff --stat 04dfcbb7128982d78b63a2ecb15f6d20c7305f44..planetarium/v0.1.0-rc.5
+git diff 04dfcbb7128982d78b63a2ecb15f6d20c7305f44..planetarium/v0.1.0-rc.5
+```
+
+The source tree at tag `planetarium/v0.1.0-rc.5` is the Corresponding Source for this
+release. Redistributing the software or offering it as a network service requires
+keeping `LICENSE`, `NOTICE`, `THIRD-PARTY-LICENSES.md`, and this file, and providing
+the source as described in AGPL-3.0 §4/§5/§13.
+
 ## 0.1.0-rc.4 — 2026-12-02
 
 This repository is a modified version of [new-api](https://github.com/QuantumNous/new-api).
