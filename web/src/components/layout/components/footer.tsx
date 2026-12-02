@@ -48,12 +48,12 @@ const NEW_API_FOOTER_ATTRIBUTION_KEY = [
  * repository root, so a version bump that forgets one surface fails the gate.
  */
 const PLANETARIUM_SOURCE_URL =
-  'https://github.com/planetarium1001/new-api-planetarium/tree/planetarium/v0.1.0-rc.3'
-const PLANETARIUM_RELEASE_VERSION = 'v0.1.0-rc.3'
+  'https://github.com/planetarium1001/new-api-planetarium/tree/planetarium/v0.1.0-rc.4'
+const PLANETARIUM_RELEASE_VERSION = 'v0.1.0-rc.4'
 
 /**
  * Normalize the runtime version for the `data-source-version` attribute
- * (`/api/status` versions normally arrive bare, e.g. `0.1.0-rc.3+up.…`).
+ * (`/api/status` versions normally arrive bare, e.g. `0.1.0-rc.4+up.…`).
  *
  * 0.0.8 UX feedback: the version is no longer printed in the footer — it stays
  * machine-readable on the anchor so support tooling can correlate a page with

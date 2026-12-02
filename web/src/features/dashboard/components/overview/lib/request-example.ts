@@ -16,12 +16,23 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-/** Build the copyable first-request sample shown in the onboarding block. */
+/**
+ * Build the copyable first-request sample shown in the onboarding block.
+ *
+ * Lines stay short enough for the 22rem sidebar card: the JSON payload is spread
+ * over several indented lines instead of one ~80-column line, so the block never
+ * needs a horizontal scrollbar. The copied text is still a runnable curl.
+ */
 export function buildCurlExample(endpoint: string): string {
   return [
     `curl ${endpoint} \\`,
     '  -H "Content-Type: application/json" \\',
     '  -H "Authorization: Bearer $API_KEY" \\',
-    `  -d '{"model":"<model-name>","messages":[{"role":"user","content":"Hello"}]}'`,
+    `  -d '{`,
+    '    "model": "<model-name>",',
+    '    "messages": [',
+    '      {"role": "user", "content": "Hello"}',
+    '    ]',
+    `  }'`,
   ].join('\n')
 }

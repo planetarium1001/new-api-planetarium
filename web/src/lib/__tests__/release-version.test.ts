@@ -17,8 +17,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 /**
- * 星枢 0.1.0-rc.3: the sidebar brand block prints the short release version
- * (`0.1.0-rc.3`) while its link keeps the full `/api/status` string. The
+ * 星枢 0.1.0-rc.4: the sidebar brand block prints the short release version
+ * (`0.1.0-rc.4`) while its link keeps the full `/api/status` string. The
  * formatter is shared, so its edge cases are asserted here instead of through
  * the shell: the `v` prefix and `+up.<baseline>` metadata are machine forms, an
  * unknown or empty version has no short form, and callers must render nothing
@@ -30,11 +30,11 @@ import { shortReleaseVersion } from '../release-version'
 
 describe('shortReleaseVersion', () => {
   it('strips the v prefix and the upstream baseline metadata', () => {
-    expect(shortReleaseVersion('v0.1.0-rc.3+up.04dfcbb')).toBe('0.1.0-rc.3')
+    expect(shortReleaseVersion('v0.1.0-rc.4+up.04dfcbb')).toBe('0.1.0-rc.4')
   })
 
   it('normalizes a machine string that arrives without the v prefix', () => {
-    expect(shortReleaseVersion('0.1.0-rc.3+up.04dfcbb')).toBe('0.1.0-rc.3')
+    expect(shortReleaseVersion('0.1.0-rc.4+up.04dfcbb')).toBe('0.1.0-rc.4')
   })
 
   it('keeps a release version that carries no build metadata', () => {
@@ -42,7 +42,7 @@ describe('shortReleaseVersion', () => {
   })
 
   it('trims surrounding whitespace before shortening', () => {
-    expect(shortReleaseVersion('  v0.1.0-rc.3+up.04dfcbb  ')).toBe('0.1.0-rc.3')
+    expect(shortReleaseVersion('  v0.1.0-rc.4+up.04dfcbb  ')).toBe('0.1.0-rc.4')
   })
 
   it('ignores the case of the machine markers', () => {

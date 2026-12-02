@@ -88,8 +88,8 @@ export function RequestExample(props: RequestExampleProps) {
           {copying ? t('Loading') : t('Copy')}
         </Button>
       </div>
-      <div className='overflow-x-auto p-3'>
-        <pre className='text-muted-foreground font-mono text-[11px] leading-5'>
+      <div className='px-3 py-2.5'>
+        <pre className='text-muted-foreground m-0 font-mono text-[11px] leading-[1.7] break-words whitespace-pre-wrap'>
           <code>{curl}</code>
         </pre>
       </div>

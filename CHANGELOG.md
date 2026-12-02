@@ -1,3 +1,50 @@
+## 0.1.0-rc.4 — 2026-12-02
+
+This repository is a modified version of [new-api](https://github.com/QuantumNous/new-api).
+It is based on upstream commit `04dfcbb7128982d78b63a2ecb15f6d20c7305f44`; the changes
+described here were made on 2026-12-02 and are released as source tag
+[`planetarium/v0.1.0-rc.4`](https://github.com/planetarium1001/new-api-planetarium/tree/planetarium/v0.1.0-rc.4).
+This notice is given under AGPL-3.0 §5(a); the upstream `NOTICE` and its Section 7
+additional terms are reproduced verbatim in [`NOTICE`](NOTICE).
+
+### Code block copy confirmation
+
+- Copying a code block now shows the same top toast as the other copy affordances,
+  such as the request example in the onboarding panel: a success toast once the
+  text reaches the clipboard, and an error toast when the clipboard is unavailable
+  or the write fails. Previously only the icon changed to a checkmark and a
+  tooltip appeared, which was easy to miss on a long sample.
+- This covers the API sample in the model marketplace, playground messages, the
+  balance query dialog, and code blocks in rendered responses.
+
+### Onboarding request example layout
+
+- The request example in the onboarding panel no longer shows a horizontal
+  scrollbar. It used to be one ~80-character line inside a 22rem column, so it
+  always overflowed; the block now wraps, and the example itself is split over
+  several indented lines whose longest line is 49 characters.
+- The line height and padding now match the other blocks in the panel, and the
+  copied text is still a runnable `curl` command.
+
+### Reproducing these changes
+
+The full diff from the upstream baseline is reproducible from a fresh clone:
+
+```bash
+git clone https://github.com/planetarium1001/new-api-planetarium.git
+cd new-api-planetarium
+git fetch --tags
+
+# summary, then the full diff
+git diff --stat 04dfcbb7128982d78b63a2ecb15f6d20c7305f44..planetarium/v0.1.0-rc.4
+git diff 04dfcbb7128982d78b63a2ecb15f6d20c7305f44..planetarium/v0.1.0-rc.4
+```
+
+The source tree at tag `planetarium/v0.1.0-rc.4` is the Corresponding Source for this
+release. Redistributing the software or offering it as a network service requires
+keeping `LICENSE`, `NOTICE`, `THIRD-PARTY-LICENSES.md`, and this file, and providing
+the source as described in AGPL-3.0 §4/§5/§13.
+
 ## 0.1.0-rc.3 — 2026-12-02
 
 This repository is a modified version of [new-api](https://github.com/QuantumNous/new-api).

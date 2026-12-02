@@ -16,8 +16,8 @@ Upstream project: https://github.com/QuantumNous/new-api
 Public fork (release source snapshot repository):
 https://github.com/planetarium1001/new-api-planetarium
 Corresponding source for this deployment (release):
-https://github.com/planetarium1001/new-api-planetarium/tree/planetarium/v0.1.0-rc.3
-Version identifier: v0.1.0-rc.3+up.04dfcbb
+https://github.com/planetarium1001/new-api-planetarium/tree/planetarium/v0.1.0-rc.4
+Version identifier: v0.1.0-rc.4+up.04dfcbb
 
 This fork stays under the GNU Affero General Public License v3.0 (see LICENSE
 for the full terms). The upstream notice below is reproduced verbatim,

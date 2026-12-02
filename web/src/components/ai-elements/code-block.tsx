@@ -50,6 +50,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { BundledLanguage } from 'shiki'
+import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -655,6 +656,7 @@ export const CodeBlockCopyButton = ({
   const copyToClipboard = async () => {
     if (typeof window === 'undefined' || !navigator?.clipboard?.writeText) {
       onError?.(new Error('Clipboard API not available'))
+      toast.error(t('Failed to copy to clipboard'))
       return
     }
 
@@ -662,9 +664,13 @@ export const CodeBlockCopyButton = ({
       await navigator.clipboard.writeText(code)
       setIsCopied(true)
       onCopy?.()
+      // Same top toast as the other copy affordances (e.g. the onboarding
+      // request example); the icon swap alone is easy to miss in long code.
+      toast.success(t('Copied to clipboard'))
       setTimeout(() => setIsCopied(false), timeout)
     } catch (error) {
       onError?.(error as Error)
+      toast.error(t('Failed to copy to clipboard'))
     }
   }
 
