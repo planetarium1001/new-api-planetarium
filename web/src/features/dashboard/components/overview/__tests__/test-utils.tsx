@@ -23,17 +23,23 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
-import { render, type RenderResult } from '@testing-library/react'
+import { act, render, type RenderResult } from '@testing-library/react'
+import i18n from 'i18next'
 import { vi } from 'vitest'
 
+import { ThemeCustomizationProvider } from '@/context/theme-customization-provider'
 import { ThemeProvider } from '@/context/theme-provider'
 import type { QuotaDataItem } from '@/features/dashboard/types'
 import type { PerformanceSummary } from '@/features/performance-metrics/types'
 import type { UsageLog } from '@/features/usage-logs/data/schema'
 import type { LogStatistics } from '@/features/usage-logs/types'
 import { api } from '@/lib/api'
+import { THEME_STORAGE_KEYS } from '@/lib/theme-storage'
 import { useAuthStore } from '@/stores/auth-store'
 import { useSystemConfigStore } from '@/stores/system-config-store'
+
+/** The four workbench number-unit preferences the theme sheet offers. */
+export type TestNumberUnitsPreference = 'off' | 'auto' | 'zh' | 'en'
 
 export const OVERVIEW_STATUS = {
   system_name: 'Planetarium',
@@ -251,6 +257,35 @@ export function setOverviewUser(overrides: Record<string, unknown> = {}): void {
   })
 }
 
+/**
+ * Persist a workbench number-unit preference before rendering.
+ *
+ * The customization provider reads the preference once on mount (no storage
+ * event listener), so a test states the preference first and then renders —
+ * exactly like a returning visitor with a saved setting.
+ */
+export function setWorkbenchNumberUnits(
+  preference: TestNumberUnitsPreference
+): void {
+  window.localStorage.setItem(
+    THEME_STORAGE_KEYS.numberUnitsWorkbench,
+    preference
+  )
+}
+
+/** Register the two Chinese bundles so `changeLanguage` resolves them. */
+export function registerChineseTestLanguages(): void {
+  i18n.addResourceBundle('zhCN', 'translation', {}, true, true)
+  i18n.addResourceBundle('zhTW', 'translation', {}, true, true)
+}
+
+/** Switch the interface language inside `act` so every subscriber re-renders. */
+export async function switchTestLanguage(
+  code: 'en' | 'zhCN' | 'zhTW'
+): Promise<void> {
+  await act(() => i18n.changeLanguage(code))
+}
+
 export async function renderWithOverviewProviders(
   ui: React.ReactNode
 ): Promise<{ result: RenderResult; client: QueryClient; router: unknown }> {
@@ -265,7 +300,9 @@ export async function renderWithOverviewProviders(
   const result = render(
     <QueryClientProvider client={client}>
       <ThemeProvider>
-        <RouterProvider router={router} />
+        <ThemeCustomizationProvider>
+          <RouterProvider router={router} />
+        </ThemeCustomizationProvider>
       </ThemeProvider>
     </QueryClientProvider>
   )

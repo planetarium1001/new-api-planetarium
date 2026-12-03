@@ -26,13 +26,21 @@ For commercial licensing, please contact support@quantumnous.com
  * five-entry `hsl()` list that could never be reached once `useChartPalette`
  * always resolves all eight slots).
  */
-import { describe, expect, it } from 'vitest'
+import { screen } from '@testing-library/react'
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import type { QuotaDataItem } from '@/features/dashboard/types'
 import { CHART_PALETTE_FALLBACK } from '@/lib/colors'
+import { formatQuota } from '@/lib/format'
 
 import { DistributionPanel } from '../distribution-panel'
-import { renderWithOverviewProviders } from './test-utils'
+import {
+  registerChineseTestLanguages,
+  renderWithOverviewProviders,
+  resetOverviewTestState,
+  setWorkbenchNumberUnits,
+  switchTestLanguage,
+} from './test-utils'
 
 /** jsdom resolves the flavor tokens to nothing, so the hook uses this list. */
 const PALETTE = CHART_PALETTE_FALLBACK
@@ -120,5 +128,105 @@ describe('model distribution palette', () => {
       cssColor(PALETTE[1]),
       cssColor(PALETTE[2]),
     ])
+  })
+})
+
+beforeAll(() => {
+  registerChineseTestLanguages()
+})
+
+beforeEach(() => {
+  resetOverviewTestState()
+})
+
+afterEach(async () => {
+  await switchTestLanguage('en')
+})
+
+describe('model distribution number units', () => {
+  /** One combined token series: 12,000 tokens on a single model. */
+  function tokenRows(): QuotaDataItem[] {
+    return [
+      {
+        created_at: 1_700_000_000,
+        model_name: 'gpt-5-mini',
+        count: 10,
+        quota: 100,
+        token_used: 12_000,
+        cache_read_tokens: 0,
+        cache_creation_tokens: 0,
+      },
+    ]
+  }
+
+  /** Two models without token counters, so the ring measures quota. */
+  function quotaRows(): QuotaDataItem[] {
+    return [
+      {
+        created_at: 1_700_000_000,
+        model_name: 'gpt-5-mini',
+        count: 10,
+        quota: 200_000,
+        token_used: 0,
+        cache_read_tokens: 0,
+        cache_creation_tokens: 0,
+      },
+      {
+        created_at: 1_700_000_000,
+        model_name: 'claude-sonnet',
+        count: 5,
+        quota: 300_000,
+        token_used: 0,
+        cache_read_tokens: 0,
+        cache_creation_tokens: 0,
+      },
+    ]
+  }
+
+  async function renderItems(items: QuotaDataItem[]) {
+    return renderWithOverviewProviders(
+      <DistributionPanel
+        items={items}
+        loading={false}
+        error={false}
+        onRetry={() => undefined}
+      />
+    )
+  }
+
+  function ring(): HTMLElement {
+    return screen.getByRole('img', { name: /Model distribution/ })
+  }
+
+  it('writes the token total in English units while the interface speaks English', async () => {
+    await renderItems(tokenRows())
+
+    expect(ring().getAttribute('aria-label')).toContain('Total tokens: 12K')
+    expect(screen.getByTitle('12K')).toBeVisible()
+  })
+
+  it('follows a Chinese interface with 万 units', async () => {
+    await switchTestLanguage('zhCN')
+    await renderItems(tokenRows())
+
+    expect(ring().getAttribute('aria-label')).toContain('Total tokens: 1.2万')
+  })
+
+  it('writes the full number with thousands separators when units are off', async () => {
+    setWorkbenchNumberUnits('off')
+    await renderItems(tokenRows())
+
+    expect(ring().getAttribute('aria-label')).toContain('Total tokens: 12,000')
+  })
+
+  it('keeps a quota ring on formatQuota when the interface units are Chinese', async () => {
+    setWorkbenchNumberUnits('zh')
+    await renderItems(quotaRows())
+
+    expect(ring().getAttribute('aria-label')).toContain(
+      `Total quota: ${formatQuota(500_000)}`
+    )
+    // 500,000 would be "50万" if the amount went through the quantity ladder.
+    expect(ring().getAttribute('aria-label')).not.toContain('50万')
   })
 })

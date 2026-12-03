@@ -21,15 +21,13 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { QuotaDataItem } from '@/features/dashboard/types'
+import { useNumberUnits } from '@/hooks/use-number-units'
 import { toIntlLocale } from '@/i18n/languages'
 import { formatNumber, formatQuota } from '@/lib/format'
 import { useChartPalette } from '@/lib/use-chart-theme'
 import { cn } from '@/lib/utils'
 
-import {
-  buildModelDistribution,
-  formatCompactHeadline,
-} from './lib/overview-data'
+import { buildModelDistribution } from './lib/overview-data'
 import {
   OverviewPanel,
   OverviewPanelEmpty,
@@ -50,6 +48,9 @@ const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS
 /** Model share of the selected range: top 3 + the rest as a single "Other". */
 export function DistributionPanel(props: DistributionPanelProps) {
   const { t, i18n } = useTranslation()
+  // The token total is a quantity and follows the workbench unit scope; the
+  // model shares below are percentages and keep their own locale formatter.
+  const { formatQuantity } = useNumberUnits('workbench')
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
   // The ring, the legend dots and the trend chart share one palette: the eight
   // `--chart-N` slots of the active flavor. `useChartPalette` always resolves all
@@ -68,7 +69,7 @@ export function DistributionPanel(props: DistributionPanelProps) {
 
   const totalDisplay =
     distribution.measure === 'tokens'
-      ? formatCompactHeadline(distribution.total, locale)
+      ? formatQuantity(distribution.total)
       : formatQuota(distribution.total)
   const measureLabel =
     distribution.measure === 'tokens' ? t('Total tokens') : t('Total quota')

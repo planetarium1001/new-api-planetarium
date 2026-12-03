@@ -84,8 +84,12 @@ describe('dashboard chart sources', () => {
     // The hover outlines used to be `stroke: '#000'` / `black`.
     expect(charts).not.toMatch(/stroke:\s*['"](?:#000|black)/i)
     expect(charts).toContain('resolveChartSurfaceStroke')
-    // All five model specs share the palette-driven ordinal scale.
-    expect(charts.match(/color: modelColor,/g)).toHaveLength(5)
+    // All seven model-subject specs share the palette-driven ordinal scale:
+    // five original specs plus the token bar and token area (U03 / ac-10).
+    expect(charts.match(/color: modelColor,/g)).toHaveLength(7)
+    // The dual consumption spec colours two subjects, so it takes the palette
+    // slots by name instead of the model domain (ac-12).
+    expect(charts.match(/color: dualSeriesColors,/g)).toHaveLength(1)
     // And the empty/loading specs carry the palette too, not a VChart default.
     expect(charts).toContain(
       'range: getDashboardChartColors(chartPalette.length, chartPalette)'

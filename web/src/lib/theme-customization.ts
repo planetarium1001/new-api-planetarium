@@ -157,6 +157,22 @@ export type ThemeMotion = 'off' | 'on'
  */
 export type ConsoleBackground = 'solid' | 'ambient' | 'nebula'
 
+/**
+ * Number-unit preference of one console scope (PRD ac-1, ac-4).
+ *
+ * - `off` — the plain number with the standard thousands grouping
+ *   (`2,497,294.63`). The default for the data dashboard.
+ * - `auto` — follow the interface language: Chinese reads 万/亿/万亿, every other
+ *   language reads K/M/B/T. The default for the workbench.
+ * - `zh` / `en` — force one unit system regardless of the interface language.
+ *
+ * The preference is stored per scope (`numberUnitsWorkbench` /
+ * `numberUnitsDashboard`) so the two pages can never change each other. The
+ * value itself is resolved by `resolveQuantityUnitSystem` in `quantity-units.ts`;
+ * this type only describes what the user picked.
+ */
+export type NumberUnitsPreference = 'off' | 'auto' | 'zh' | 'en'
+
 /** Colour family. Each family ships one light and one dark default flavor. */
 export type ThemeFamily =
   | 'planetarium'
@@ -409,6 +425,13 @@ export const THEME_MOTION_VALUES: ReadonlySet<ThemeMotion> = new Set([
 export const CONSOLE_BACKGROUND_VALUES: ReadonlySet<ConsoleBackground> =
   new Set(['solid', 'ambient', 'nebula'])
 
+export const NUMBER_UNITS_VALUES: ReadonlySet<NumberUnitsPreference> = new Set([
+  'off',
+  'auto',
+  'zh',
+  'en',
+])
+
 /**
  * Font axis for the theme.
  *
@@ -447,6 +470,10 @@ export type ThemeCustomization = {
   motion: ThemeMotion
   /** Console backdrop; `solid` by default (see `ConsoleBackground`). */
   consoleBackground: ConsoleBackground
+  /** Workbench number units; `auto` follows the interface language. */
+  numberUnitsWorkbench: NumberUnitsPreference
+  /** Data-dashboard number units; `off` keeps the plain number. */
+  numberUnitsDashboard: NumberUnitsPreference
 }
 
 export const DEFAULT_THEME_CUSTOMIZATION: ThemeCustomization = {
@@ -460,6 +487,8 @@ export const DEFAULT_THEME_CUSTOMIZATION: ThemeCustomization = {
   cardSurface: 'translucent',
   motion: 'off',
   consoleBackground: 'solid',
+  numberUnitsWorkbench: 'auto',
+  numberUnitsDashboard: 'off',
 }
 
 /**
@@ -525,6 +554,15 @@ export function isConsoleBackground(
   return (
     typeof value === 'string' &&
     CONSOLE_BACKGROUND_VALUES.has(value as ConsoleBackground)
+  )
+}
+
+export function isNumberUnitsPreference(
+  value: unknown
+): value is NumberUnitsPreference {
+  return (
+    typeof value === 'string' &&
+    NUMBER_UNITS_VALUES.has(value as NumberUnitsPreference)
   )
 }
 

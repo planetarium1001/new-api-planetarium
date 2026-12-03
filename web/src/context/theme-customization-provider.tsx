@@ -37,6 +37,8 @@ import {
   DEFAULT_THEME_CUSTOMIZATION,
   DEFAULT_THEME_FAMILY,
   getThemeFlavor,
+  NUMBER_UNITS_VALUES,
+  type NumberUnitsPreference,
   resolveFlavor,
   resolveThemeFont,
   THEME_FONT_VALUES,
@@ -118,6 +120,8 @@ type ThemeCustomizationContextType = {
   setCardSurface: (cardSurface: CardSurface) => void
   setMotion: (motion: ThemeMotion) => void
   setConsoleBackground: (consoleBackground: ConsoleBackground) => void
+  setNumberUnitsWorkbench: (preference: NumberUnitsPreference) => void
+  setNumberUnitsDashboard: (preference: NumberUnitsPreference) => void
   resetCustomization: () => void
 }
 
@@ -137,6 +141,8 @@ const FALLBACK_CONTEXT: ThemeCustomizationContextType = {
   setCardSurface: () => {},
   setMotion: () => {},
   setConsoleBackground: () => {},
+  setNumberUnitsWorkbench: () => {},
+  setNumberUnitsDashboard: () => {},
   resetCustomization: () => {},
 }
 
@@ -211,6 +217,23 @@ export function ThemeCustomizationProvider(props: {
         THEME_STORAGE_KEYS.consoleBackground,
         CONSOLE_BACKGROUND_VALUES,
         DEFAULT_THEME_CUSTOMIZATION.consoleBackground
+      )
+    )
+  // 工作台默认跟随语言、数据看板默认关闭，两者各自落盘（PRD ac-4）。
+  const [numberUnitsWorkbench, _setNumberUnitsWorkbench] =
+    useState<NumberUnitsPreference>(() =>
+      readThemePreference<NumberUnitsPreference>(
+        THEME_STORAGE_KEYS.numberUnitsWorkbench,
+        NUMBER_UNITS_VALUES,
+        DEFAULT_THEME_CUSTOMIZATION.numberUnitsWorkbench
+      )
+    )
+  const [numberUnitsDashboard, _setNumberUnitsDashboard] =
+    useState<NumberUnitsPreference>(() =>
+      readThemePreference<NumberUnitsPreference>(
+        THEME_STORAGE_KEYS.numberUnitsDashboard,
+        NUMBER_UNITS_VALUES,
+        DEFAULT_THEME_CUSTOMIZATION.numberUnitsDashboard
       )
     )
 
@@ -383,6 +406,32 @@ export function ThemeCustomizationProvider(props: {
     )
   }, [])
 
+  const setNumberUnitsWorkbench = useCallback(
+    (value: NumberUnitsPreference) => {
+      _setNumberUnitsWorkbench(value)
+      writeThemePreference(
+        THEME_STORAGE_KEYS.numberUnitsWorkbench,
+        value === DEFAULT_THEME_CUSTOMIZATION.numberUnitsWorkbench
+          ? null
+          : value
+      )
+    },
+    []
+  )
+
+  const setNumberUnitsDashboard = useCallback(
+    (value: NumberUnitsPreference) => {
+      _setNumberUnitsDashboard(value)
+      writeThemePreference(
+        THEME_STORAGE_KEYS.numberUnitsDashboard,
+        value === DEFAULT_THEME_CUSTOMIZATION.numberUnitsDashboard
+          ? null
+          : value
+      )
+    },
+    []
+  )
+
   const resetCustomization = useCallback(() => {
     _setFamily(DEFAULT_THEME_CUSTOMIZATION.family)
     _setFlavor(resolveFlavor(DEFAULT_THEME_FAMILY, effectiveMode))
@@ -393,6 +442,8 @@ export function ThemeCustomizationProvider(props: {
     setCardSurface(DEFAULT_THEME_CUSTOMIZATION.cardSurface)
     setMotion(DEFAULT_THEME_CUSTOMIZATION.motion)
     setConsoleBackground(DEFAULT_THEME_CUSTOMIZATION.consoleBackground)
+    setNumberUnitsWorkbench(DEFAULT_THEME_CUSTOMIZATION.numberUnitsWorkbench)
+    setNumberUnitsDashboard(DEFAULT_THEME_CUSTOMIZATION.numberUnitsDashboard)
   }, [
     effectiveMode,
     setFont,
@@ -402,6 +453,8 @@ export function ThemeCustomizationProvider(props: {
     setCardSurface,
     setMotion,
     setConsoleBackground,
+    setNumberUnitsWorkbench,
+    setNumberUnitsDashboard,
   ])
 
   const value = useMemo<ThemeCustomizationContextType>(
@@ -418,6 +471,8 @@ export function ThemeCustomizationProvider(props: {
         cardSurface,
         motion,
         consoleBackground,
+        numberUnitsWorkbench,
+        numberUnitsDashboard,
       },
       setFamily,
       setFlavor,
@@ -428,6 +483,8 @@ export function ThemeCustomizationProvider(props: {
       setCardSurface,
       setMotion,
       setConsoleBackground,
+      setNumberUnitsWorkbench,
+      setNumberUnitsDashboard,
       resetCustomization,
     }),
     [
@@ -440,6 +497,8 @@ export function ThemeCustomizationProvider(props: {
       cardSurface,
       motion,
       consoleBackground,
+      numberUnitsWorkbench,
+      numberUnitsDashboard,
       setFamily,
       setFlavor,
       setFont,
@@ -449,6 +508,8 @@ export function ThemeCustomizationProvider(props: {
       setCardSurface,
       setMotion,
       setConsoleBackground,
+      setNumberUnitsWorkbench,
+      setNumberUnitsDashboard,
       resetCustomization,
     ]
   )

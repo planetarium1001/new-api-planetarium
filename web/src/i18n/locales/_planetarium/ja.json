@@ -142,6 +142,19 @@
     "theme.family.terracotta": "テラコッタ",
     "theme.family.terracotta.description": "温かい紙と陶土のインク、テラコッタのコンソール配色。",
     "theme.flavor.terracotta-day": "テラコッタ 昼",
-    "theme.flavor.terracotta-night": "テラコッタ 夜"
+    "theme.flavor.terracotta-night": "テラコッタ 夜",
+    "Number units": "数値の単位",
+    "Follow language": "言語に合わせる",
+    "Chinese units": "中国語の単位",
+    "English units": "英語の単位",
+    "Workbench numbers": "ワークベンチの数値",
+    "Dashboard numbers": "ダッシュボードの数値",
+    "Choose how the workbench writes large numbers": "ワークベンチの大きな数値の表示方法を選択",
+    "Choose how the dashboard writes large numbers": "ダッシュボードの大きな数値の表示方法を選択",
+    "Token consumption": "トークン消費",
+    "Amount & tokens": "金額とトークン",
+    "Amount bars": "金額を棒グラフ",
+    "Token bars": "トークンを棒グラフ",
+    "Bar shape": "棒グラフの形状"
   }
 }

@@ -56,6 +56,12 @@ function ThemeControls() {
       <output aria-label='Theme flavor'>
         {customization.customization.flavor}
       </output>
+      <output aria-label='Workbench number units'>
+        {customization.customization.numberUnitsWorkbench}
+      </output>
+      <output aria-label='Dashboard number units'>
+        {customization.customization.numberUnitsDashboard}
+      </output>
       <button type='button' onClick={() => customization.setFont('sans')}>
         Sans font
       </button>
@@ -93,6 +99,30 @@ function ThemeControls() {
       </button>
       <button type='button' onClick={() => customization.setMotion('off')}>
         Card motion off
+      </button>
+      <button
+        type='button'
+        onClick={() => customization.setNumberUnitsWorkbench('zh')}
+      >
+        Workbench Chinese units
+      </button>
+      <button
+        type='button'
+        onClick={() => customization.setNumberUnitsWorkbench('auto')}
+      >
+        Workbench follows language
+      </button>
+      <button
+        type='button'
+        onClick={() => customization.setNumberUnitsDashboard('en')}
+      >
+        Dashboard English units
+      </button>
+      <button
+        type='button'
+        onClick={() => customization.setNumberUnitsDashboard('off')}
+      >
+        Dashboard plain numbers
       </button>
       <button
         type='button'
@@ -515,5 +545,173 @@ describe('theme font selection', () => {
     render(<ThemeFixture />)
 
     expect(document.body).toHaveAttribute('data-theme-font', 'system')
+  })
+})
+
+describe('theme number-units preferences', () => {
+  it('starts the workbench on auto and the dashboard on off without storing a key', () => {
+    render(<ThemeFixture />)
+
+    expect(screen.getByLabelText('Workbench number units')).toHaveTextContent(
+      'auto'
+    )
+    expect(screen.getByLabelText('Dashboard number units')).toHaveTextContent(
+      'off'
+    )
+    // "No key" is the default for both scopes, exactly like card motion.
+    expect(
+      localStorage.getItem(THEME_STORAGE_KEYS.numberUnitsWorkbench)
+    ).toBeNull()
+    expect(
+      localStorage.getItem(THEME_STORAGE_KEYS.numberUnitsDashboard)
+    ).toBeNull()
+  })
+
+  it('stores only the scope that changed so the other page keeps its default', async () => {
+    const user = userEvent.setup()
+    render(<ThemeFixture />)
+
+    await user.click(
+      screen.getByRole('button', { name: 'Workbench Chinese units' })
+    )
+
+    expect(screen.getByLabelText('Workbench number units')).toHaveTextContent(
+      'zh'
+    )
+    expect(screen.getByLabelText('Dashboard number units')).toHaveTextContent(
+      'off'
+    )
+    expect(localStorage.getItem(THEME_STORAGE_KEYS.numberUnitsWorkbench)).toBe(
+      'zh'
+    )
+    expect(
+      localStorage.getItem(THEME_STORAGE_KEYS.numberUnitsDashboard)
+    ).toBeNull()
+  })
+
+  it('keeps the workbench and the dashboard independent in both directions', async () => {
+    const user = userEvent.setup()
+    render(<ThemeFixture />)
+
+    await user.click(
+      screen.getByRole('button', { name: 'Dashboard English units' })
+    )
+    expect(screen.getByLabelText('Workbench number units')).toHaveTextContent(
+      'auto'
+    )
+    expect(screen.getByLabelText('Dashboard number units')).toHaveTextContent(
+      'en'
+    )
+
+    await user.click(
+      screen.getByRole('button', { name: 'Workbench Chinese units' })
+    )
+    expect(screen.getByLabelText('Workbench number units')).toHaveTextContent(
+      'zh'
+    )
+    expect(screen.getByLabelText('Dashboard number units')).toHaveTextContent(
+      'en'
+    )
+    expect(localStorage.getItem(THEME_STORAGE_KEYS.numberUnitsDashboard)).toBe(
+      'en'
+    )
+  })
+
+  it('restores both scopes after remounting', async () => {
+    const user = userEvent.setup()
+    const first = render(<ThemeFixture />)
+
+    await user.click(
+      screen.getByRole('button', { name: 'Workbench Chinese units' })
+    )
+    await user.click(
+      screen.getByRole('button', { name: 'Dashboard English units' })
+    )
+
+    first.unmount()
+    render(<ThemeFixture />)
+
+    expect(screen.getByLabelText('Workbench number units')).toHaveTextContent(
+      'zh'
+    )
+    expect(screen.getByLabelText('Dashboard number units')).toHaveTextContent(
+      'en'
+    )
+  })
+
+  it('clears the stored key when a scope switches back to its default', async () => {
+    localStorage.setItem(THEME_STORAGE_KEYS.numberUnitsWorkbench, 'zh')
+    const user = userEvent.setup()
+    render(<ThemeFixture />)
+
+    expect(screen.getByLabelText('Workbench number units')).toHaveTextContent(
+      'zh'
+    )
+
+    await user.click(
+      screen.getByRole('button', { name: 'Workbench follows language' })
+    )
+
+    expect(screen.getByLabelText('Workbench number units')).toHaveTextContent(
+      'auto'
+    )
+    expect(
+      localStorage.getItem(THEME_STORAGE_KEYS.numberUnitsWorkbench)
+    ).toBeNull()
+  })
+
+  it('falls back to the defaults for unknown stored values', () => {
+    localStorage.setItem(THEME_STORAGE_KEYS.numberUnitsWorkbench, 'kilo')
+    localStorage.setItem(THEME_STORAGE_KEYS.numberUnitsDashboard, 'both')
+    render(<ThemeFixture />)
+
+    expect(screen.getByLabelText('Workbench number units')).toHaveTextContent(
+      'auto'
+    )
+    expect(screen.getByLabelText('Dashboard number units')).toHaveTextContent(
+      'off'
+    )
+  })
+
+  it('resets both scopes to the defaults on a theme reset', async () => {
+    localStorage.setItem(THEME_STORAGE_KEYS.numberUnitsWorkbench, 'zh')
+    localStorage.setItem(THEME_STORAGE_KEYS.numberUnitsDashboard, 'en')
+    const user = userEvent.setup()
+    render(<ThemeFixture />)
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }))
+
+    expect(screen.getByLabelText('Workbench number units')).toHaveTextContent(
+      'auto'
+    )
+    expect(screen.getByLabelText('Dashboard number units')).toHaveTextContent(
+      'off'
+    )
+    expect(
+      localStorage.getItem(THEME_STORAGE_KEYS.numberUnitsWorkbench)
+    ).toBeNull()
+    expect(
+      localStorage.getItem(THEME_STORAGE_KEYS.numberUnitsDashboard)
+    ).toBeNull()
+  })
+
+  it('preserves both number-units keys during frontend cache initialization', () => {
+    localStorage.setItem(THEME_STORAGE_KEYS.numberUnitsWorkbench, 'zh')
+    localStorage.setItem(THEME_STORAGE_KEYS.numberUnitsDashboard, 'en')
+
+    initializeFrontendCache()
+    render(<ThemeFixture />)
+
+    // The cache wipe keeps every key registered in THEME_STORAGE_KEYS; a new
+    // theme key that is not registered would be silently dropped here.
+    expect(localStorage.getItem(THEME_STORAGE_KEYS.numberUnitsWorkbench)).toBe(
+      'zh'
+    )
+    expect(localStorage.getItem(THEME_STORAGE_KEYS.numberUnitsDashboard)).toBe(
+      'en'
+    )
+    expect(screen.getByLabelText('Workbench number units')).toHaveTextContent(
+      'zh'
+    )
   })
 })

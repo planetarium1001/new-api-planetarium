@@ -29,10 +29,12 @@ import {
   getThemeFlavor,
   isCardSurface,
   isConsoleBackground,
+  isNumberUnitsPreference,
   isThemeFamily,
   isThemeFlavor,
   isThemeMode,
   isThemeMotion,
+  NUMBER_UNITS_VALUES,
   resolveFlavor,
   THEME_FAMILIES,
   THEME_FLAVORS,
@@ -258,5 +260,24 @@ describe('defaults and legacy data', () => {
     expect(THEME_PRESETS).toHaveLength(10)
     expect(THEME_PRESETS.map((preset) => preset.value)).toContain('default')
     expect(THEME_PRESETS.map((preset) => preset.value)).toContain('rose-garden')
+  })
+})
+
+describe('number-units preferences', () => {
+  it('defaults the workbench to auto and the dashboard to off', () => {
+    // PRD ac-4: the workbench follows the interface language by default, the
+    // data dashboard ships the plain number until the user opts in.
+    expect(DEFAULT_THEME_CUSTOMIZATION.numberUnitsWorkbench).toBe('auto')
+    expect(DEFAULT_THEME_CUSTOMIZATION.numberUnitsDashboard).toBe('off')
+  })
+
+  it('accepts only the four documented number-unit preferences', () => {
+    expect([...NUMBER_UNITS_VALUES].sort()).toEqual(['auto', 'en', 'off', 'zh'])
+    for (const value of ['off', 'auto', 'zh', 'en'] as const) {
+      expect(isNumberUnitsPreference(value)).toBe(true)
+    }
+    expect(isNumberUnitsPreference('k')).toBe(false)
+    expect(isNumberUnitsPreference('compact')).toBe(false)
+    expect(isNumberUnitsPreference(undefined)).toBe(false)
   })
 })

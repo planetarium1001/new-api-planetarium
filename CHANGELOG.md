@@ -1,3 +1,84 @@
+## 0.1.0-rc.6 — 2026-12-04
+
+This repository is a modified version of [new-api](https://github.com/QuantumNous/new-api).
+It is based on upstream commit `080997bf237508908ceac2f95b4721daa5c06b4e` (2026-12-03); the changes
+described here were made on 2026-12-04 and are released as source tag
+[`planetarium/v0.1.0-rc.6`](https://github.com/planetarium1001/new-api-planetarium/tree/planetarium/v0.1.0-rc.6).
+This notice is given under AGPL-3.0 §5(a); the upstream `NOTICE` and its Section 7
+additional terms are reproduced verbatim in [`NOTICE`](NOTICE).
+
+### Upstream baseline moved forward
+
+The fork's upstream baseline moved from `04dfcbb71` to `080997bf2` (2026-12-03), picking up eight
+upstream fixes: a Claude stream that has already emitted output is no longer retried on another
+channel (the upstream error is passed to the client), Gemini emits `finish_reason` only in the
+dedicated terminal chunk, the `/pg` playground route path is normalized, OpenAI records the first
+response time on the first non-empty stream output, subscription settlement caps usage instead of
+rejecting the overrun, unfinished tasks are found through the status index (task billing and status
+consistency), a cancelled Redis rate-limit check aborts with 499, and VolcEngine upstream model
+discovery is enabled.
+
+### Quantity unit system
+
+- A single pure-function module formats large request and token counts: Chinese 万 / 亿 / 万亿,
+  English K / M / B / T, and the full number with standard thousands grouping below the first
+  tier and when units are off. Money still goes through the existing currency formatter.
+- The theme drawer gained a "number units" section with two independent scopes — workbench and
+  dashboard (models / channels / users) — each with off / follow-language / Chinese / English.
+  The workbench defaults to follow-language, the dashboard defaults to off, and the two never
+  affect each other. The preference survives a reload.
+- Every quantity in the workbench KPI, performance rail, trend, recent-requests and distribution
+  panels, and in the dashboard cards, axes, tooltips and totals, now goes through that module. The
+  old "compact after 7 characters" jump is gone, so a value no longer changes reading at a length
+  threshold.
+
+### Consumption distribution: tokens and the dual metric
+
+- The consumption distribution chart gained a "token consumption" metric in both bar and area
+  forms; areas render as semi-transparent overlays, bars stay stacked, and the empty / loading
+  branches match the populated one.
+- The metric pills (amount / tokens, multi-select, at least one kept) and the shape pills
+  (bar / area) are fixed-width and centered, so the card header does not shift when switching.
+- With both metrics selected the chart shows amount (left axis) and tokens (right axis) as
+  overlaid areas or as side-by-side rounded bars, with only the two total series, no model
+  breakdown and no model legend, and a dimension tooltip that lists both amount and tokens.
+- The metric preference is persisted, restored after a reload, and falls back to amount on an
+  invalid value.
+
+### Model marketplace endpoint whitelist
+
+- The API tab and status page of a model only render and sample endpoints from the backend's
+  standard endpoint whitelist, with fixed technical display names. URL keys and unknown keys from
+  dirty data no longer produce a tab or a sample, and a model with a single standard endpoint
+  shows no tab bar.
+
+### Chart time buckets and totals
+
+- Padding no longer replaces real time buckets: the real buckets are always kept, padding is added
+  before the earliest real bucket only when the dataset is narrower than the window, and the chart
+  can no longer describe a sub-window while the cards describe the whole selection.
+- The token total uses the same full-selection source as the amount and request totals and sums
+  every row instead of only the painted buckets.
+
+### Reproducing these changes
+
+The full diff from the upstream baseline is reproducible from a fresh clone:
+
+```bash
+git clone https://github.com/planetarium1001/new-api-planetarium.git
+cd new-api-planetarium
+git fetch --tags
+
+# summary, then the full diff
+git diff --stat 080997bf237508908ceac2f95b4721daa5c06b4e..planetarium/v0.1.0-rc.6
+git diff 080997bf237508908ceac2f95b4721daa5c06b4e..planetarium/v0.1.0-rc.6
+```
+
+The source tree at tag `planetarium/v0.1.0-rc.6` is the Corresponding Source for this
+release. Redistributing the software or offering it as a network service requires
+keeping `LICENSE`, `NOTICE`, `THIRD-PARTY-LICENSES.md`, and this file, and providing
+the source as described in AGPL-3.0 §4/§5/§13.
+
 ## 0.1.0-rc.5 — 2026-12-03
 
 This repository is a modified version of [new-api](https://github.com/QuantumNous/new-api).

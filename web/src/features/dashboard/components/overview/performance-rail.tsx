@@ -24,8 +24,9 @@ import type { QuotaDataItem } from '@/features/dashboard/types'
 import { formatLatency } from '@/features/performance-metrics/lib/format'
 import type { PerformanceSummary } from '@/features/performance-metrics/types'
 import type { LogStatistics } from '@/features/usage-logs/types'
+import { useNumberUnits } from '@/hooks/use-number-units'
 import { toIntlLocale } from '@/i18n/languages'
-import { formatCompactNumber, formatNumber } from '@/lib/format'
+import { formatNumber } from '@/lib/format'
 
 import { StatRetryNotice } from '../ui/stat-retry-notice'
 import { StatTile } from '../ui/stat-tile'
@@ -69,6 +70,9 @@ interface RailMetric {
  */
 export function PerformanceRail(props: PerformanceRailProps) {
   const { t, i18n } = useTranslation()
+  // The two count readings come from the workbench unit scope; the cache share
+  // is a percentage and keeps its own locale-aware formatter below.
+  const { formatQuantity } = useNumberUnits('workbench')
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
 
   const derived = useMemo(() => {
@@ -102,11 +106,11 @@ export function PerformanceRail(props: PerformanceRailProps) {
       key: 'rpm',
       icon: Gauge,
       label: t('Peak RPM'),
-      value: formatNumber(derived.peakRpm, locale),
+      value: formatQuantity(derived.peakRpm),
       note:
         props.logStats != null
           ? t('Live: {{value}}/min', {
-              value: formatNumber(derived.liveRpm, locale),
+              value: formatQuantity(derived.liveRpm),
             })
           : t('Peak in range'),
       loading: usageLoading,
@@ -116,11 +120,11 @@ export function PerformanceRail(props: PerformanceRailProps) {
       key: 'tpm',
       icon: Zap,
       label: t('Peak TPM'),
-      value: formatNumber(derived.peakTpm, locale),
+      value: formatQuantity(derived.peakTpm),
       note:
         props.logStats != null
           ? t('Live: {{value}}/min', {
-              value: formatCompactNumber(derived.liveTpm, locale),
+              value: formatQuantity(derived.liveTpm),
             })
           : t('Peak in range'),
       loading: usageLoading,

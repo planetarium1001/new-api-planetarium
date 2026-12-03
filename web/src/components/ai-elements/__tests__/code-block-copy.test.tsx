@@ -27,10 +27,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { CodeBlock, CodeBlockCopyButton } from '../code-block'
 
-const { toastSuccessMock, toastErrorMock, writeTextMock } = vi.hoisted(() => ({
+const { toastSuccessMock, toastErrorMock } = vi.hoisted(() => ({
   toastSuccessMock: vi.fn(),
   toastErrorMock: vi.fn(),
-  writeTextMock: vi.fn(),
 }))
 
 // The shared helper is exercised in its own tests; here we only pin that the

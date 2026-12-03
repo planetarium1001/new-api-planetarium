@@ -140,7 +140,7 @@ describe('overview performance rail', () => {
 
     const rail = screen.getByRole('region', { name: 'Performance' })
     expect(within(rail).getByText('42')).toBeVisible()
-    expect(within(rail).getByText('9,000')).toBeVisible()
+    expect(within(rail).getByText('9K')).toBeVisible()
     expect(within(rail).getByText('Live: 42/min')).toBeVisible()
   })
 

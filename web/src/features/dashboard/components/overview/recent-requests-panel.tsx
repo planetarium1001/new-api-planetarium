@@ -21,9 +21,8 @@ import { ArrowRight, ScrollText } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import type { UsageLog } from '@/features/usage-logs/data/schema'
-import { toIntlLocale } from '@/i18n/languages'
+import { useNumberUnits } from '@/hooks/use-number-units'
 import dayjs from '@/lib/dayjs'
-import { formatCompactNumber } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import {
@@ -80,8 +79,8 @@ function RequestStatus(props: { type: number }) {
 
 /** Latest five request rows plus the entry to the full usage log. */
 export function RecentRequestsPanel(props: RecentRequestsPanelProps) {
-  const { t, i18n } = useTranslation()
-  const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
+  const { t } = useTranslation()
+  const { formatQuantity } = useNumberUnits('workbench')
 
   let body: React.ReactNode
   if (props.loading) {
@@ -137,7 +136,7 @@ export function RecentRequestsPanel(props: RecentRequestsPanelProps) {
                 >
                   {getRowTokens(log) == null
                     ? '—'
-                    : formatCompactNumber(getRowTokens(log), locale)}
+                    : formatQuantity(getRowTokens(log))}
                 </td>
                 <td className='border-hairline text-muted-foreground border-b px-1 py-2.5 text-right font-mono tabular-nums'>
                   {formatRowDuration(log)}

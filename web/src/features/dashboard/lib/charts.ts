@@ -18,12 +18,16 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { MAX_CHART_TREND_POINTS } from '@/features/dashboard/constants'
 import type {
+  ChartNumberUnits,
+  ConsumptionDistributionChartType,
   QuotaDataItem,
   ProcessedChartData,
   ProcessedUserChartData,
+  VChartSpec,
 } from '@/features/dashboard/types'
 import { getChartPalette } from '@/lib/colors'
 import { getCurrencyDisplay } from '@/lib/currency'
+import { formatQuantity, type QuantityUnitSystem } from '@/lib/quantity-units'
 import { chartPieCornerRadiusPx } from '@/lib/theme-radius'
 import { formatChartTime, type TimeGranularity } from '@/lib/time'
 
@@ -43,6 +47,52 @@ const MODEL_STACK_FIELDS: StackSegmentFields = {
   value: 'Usage',
 }
 
+/** Fields of the stacked model-token bar in `spec_line_tokens`. */
+const MODEL_TOKEN_STACK_FIELDS: StackSegmentFields = {
+  bucket: 'Time',
+  series: 'Model',
+  value: 'Tokens',
+}
+
+/** Area fills are translucent: overlays must read as layers, not as blocks. */
+const AREA_FILL_OPACITY = 0.08
+
+/**
+ * The dual-subject bars are fully opaque: the two subjects sit side by side in
+ * their own slots (the `Subject` dimension), so nothing overlaps underneath and
+ * there is no reason to let the card face show through. Solid fills also match
+ * the card's other bar marks (PRD ac-12, 2026-12-04 revision).
+ */
+const DUAL_BAR_FILL_OPACITY = 1
+
+/**
+ * Top-corner rounding of the dual bars, in the VRender order
+ * (top-left, top-right, bottom-right, bottom-left).
+ *
+ * A grouped bar is a single mark per subject, not a stack segment, so the two
+ * top corners are the whole bar's top and the bottom stays square on the axis —
+ * the same silhouette as the stacked model bars, whose visible top segment uses
+ * `DASHBOARD_STACK_TOP_RADIUS` through `buildStackCornerRadius`.
+ */
+const DUAL_BAR_TOP_CORNERS = [
+  DASHBOARD_STACK_TOP_RADIUS,
+  DASHBOARD_STACK_TOP_RADIUS,
+  0,
+  0,
+] as const
+
+/**
+ * Geometry of the two side-by-side subject bars (PRD ac-12): both series share
+ * one time band and split it through the `Subject` dimension, so each bar stays
+ * a thin column with a small gap between the pair.
+ */
+const DUAL_BAR_MAX_WIDTH = 18
+const DUAL_BAR_MIN_WIDTH = 4
+const DUAL_BAR_GAP_IN_GROUP = 2
+
+/** The dual consumption chart plots exactly two subjects: amount and tokens. */
+const CONSUMPTION_DUAL_SERIES_COUNT = 2
+
 type TFunction = (key: string) => string
 type TooltipLineItem = {
   key: string
@@ -53,6 +103,20 @@ type TooltipLineItem = {
   shapeFill?: string
   shapeStroke?: string
   shapeSize?: number
+}
+
+/** How one dimension tooltip reads and totals its rows. */
+interface DimensionTooltipOptions {
+  collapseOverflow?: boolean
+  /** Formatter of the per-row values and of the total (default: currency). */
+  formatValue?: (value: number) => string
+  /** Datum field holding the exact raw row value (default `rawQuota`). */
+  rawField?: string
+  /**
+   * Datum field holding the full bucket total. `null` sums the raw row values
+   * instead: the token rows carry no precomputed bucket total.
+   */
+  totalField?: string | null
 }
 
 /** Palette colours for an ordinal chart domain, cycled through `--chart-1…8`. */
@@ -94,6 +158,23 @@ function renderQuotaCompat(rawQuota: number, digits = 4): string {
 }
 
 /**
+ * Fraction digits for a money axis.
+ *
+ * A fixed two digits collapses a small-range axis into repeated labels
+ * (`$0.02 / $0.02 / $0.01`), so the axis keeps roughly three significant digits
+ * for totals below ten and falls back to cents once the range is readable.
+ */
+function amountAxisDigits(maxRawQuota: number): number {
+  const { config, meta } = getCurrencyDisplay()
+  const rate = 'exchangeRate' in meta ? meta.exchangeRate : 1
+  const displayed = (maxRawQuota / config.quotaPerUnit) * rate
+  if (!Number.isFinite(displayed) || displayed <= 0) return 2
+  if (displayed < 1) return 4
+  if (displayed < 10) return 3
+  return 2
+}
+
+/**
  * Process and aggregate chart data into the dashboard's chart specs.
  *
  * `palette` is the active flavor's `--chart-1…8` palette (`useChartPalette`);
@@ -101,13 +182,25 @@ function renderQuotaCompat(rawQuota: number, digits = 4): string {
  * usable — and testable — without a React tree. Every series colour in every
  * spec comes from that palette, and every spec leaves VChart's built-in legend
  * hidden: the dashboard draws the shared `ChartLegend` and filters the data.
+ *
+ * `numberUnits` is the page's resolved quantity-unit setting
+ * (`useNumberUnits('dashboard')`). It only formats counts and tokens — money is
+ * always `renderQuotaCompat` — and leaving it out keeps the historical plain
+ * grouped number, so the existing five-argument callers are unchanged.
+ *
+ * `dualChartType` is appended last so those callers and the
+ * `chartRadius, palette` argument order stay untouched: it only shapes the
+ * "both" spec, where `area` (the default) keeps two translucent overlays and
+ * `bar` draws the two subjects as side-by-side thin bars.
  */
 export function processChartData(
   data: QuotaDataItem[],
   timeGranularity: TimeGranularity = 'day',
   t?: TFunction,
   chartCornerRadius?: number,
-  palette?: readonly string[]
+  palette?: readonly string[],
+  numberUnits?: ChartNumberUnits,
+  dualChartType: ConsumptionDistributionChartType = 'area'
 ): ProcessedChartData {
   const tt: TFunction = t ?? ((x) => x)
   const otherLabel = tt('Other')
@@ -115,8 +208,23 @@ export function processChartData(
   // Translucent card-face ring for hover/selected outlines (was opaque black).
   const emphasisStroke = resolveChartSurfaceStroke()
 
-  const formatInt = (value: number) =>
-    Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(value)
+  const quantitySystem: QuantityUnitSystem = numberUnits?.enabled
+    ? numberUnits.system
+    : 'off'
+
+  /**
+   * Format a count or a token total in the page's unit system.
+   *
+   * Without an injected `numberUnits` the historical grouped integer stays, so
+   * every existing five-argument caller renders exactly as before.
+   */
+  const formatCount = (value: number) =>
+    numberUnits
+      ? formatQuantity(value, {
+          locale: numberUnits.locale,
+          system: quantitySystem,
+        })
+      : Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(value)
   const formatQuotaValue = (value: number) => renderQuotaCompat(value, 4)
   const formatQuotaTotal = (value: number) => renderQuotaCompat(value, 2)
 
@@ -124,10 +232,14 @@ export function processChartData(
   const isOtherTooltipKey = (key: string) =>
     key === 'Other' || key === otherLabel
 
-  const makeTooltipDimensionUpdateContent = (options?: {
-    collapseOverflow?: boolean
-  }) => {
+  const makeTooltipDimensionUpdateContent = (
+    options?: DimensionTooltipOptions
+  ) => {
     const collapseOverflow = options?.collapseOverflow ?? true
+    const formatValue = options?.formatValue ?? formatQuotaValue
+    const rawField = options?.rawField ?? 'rawQuota'
+    const totalField =
+      options?.totalField === undefined ? 'TimeSum' : options.totalField
 
     return (array: TooltipLineItem[]) => {
       const modelItems = array.filter((item) => !isOtherTooltipKey(item.key))
@@ -138,14 +250,14 @@ export function processChartData(
       let sum = 0
       for (let i = 0; i < array.length; i++) {
         const v = Number(array[i].value) || 0
-        if (
-          array[i].datum &&
-          (array[i].datum as Record<string, unknown>)?.TimeSum
-        ) {
-          sum =
-            Number((array[i].datum as Record<string, unknown>)?.TimeSum) || sum
+        const datum = array[i].datum as Record<string, unknown> | undefined
+        if (totalField === null) {
+          // No precomputed bucket total on the row: sum the exact raw values.
+          sum += Number(datum?.[rawField]) || 0
+        } else if (datum?.[totalField] !== undefined) {
+          sum = Number(datum[totalField]) || sum
         }
-        array[i].value = formatQuotaValue(v)
+        array[i].value = formatValue(v)
       }
 
       if (collapseOverflow && array.length > MAX_TOOLTIP_MODELS) {
@@ -155,7 +267,7 @@ export function processChartData(
           ...otherItems,
         ].reduce((sum, item) => {
           const raw = item.datum
-            ? Number((item.datum as Record<string, unknown>)?.rawQuota) || 0
+            ? Number((item.datum as Record<string, unknown>)?.[rawField]) || 0
             : 0
           return sum + raw
         }, 0)
@@ -163,7 +275,7 @@ export function processChartData(
           ...visible,
           {
             key: otherLabel,
-            value: formatQuotaValue(otherSum),
+            value: formatValue(otherSum),
             hasShape: true,
             shapeType: 'square',
             shapeFill: otherTooltipColor,
@@ -175,9 +287,200 @@ export function processChartData(
 
       array.unshift({
         key: tt('Total:'),
-        value: formatQuotaValue(sum),
+        value: formatValue(sum),
       })
       return array
+    }
+  }
+
+  // The dual consumption chart colours two subjects, not a model domain: the
+  // amount area takes palette slot 1, the token area slot 2. It is the only
+  // spec without `color: modelColor` (PRD ac-12).
+  const dualSeriesColors = getDashboardChartColors(
+    CONSUMPTION_DUAL_SERIES_COUNT,
+    chartPalette
+  )
+
+  /**
+   * One subject of the dual chart: a translucent area, or one of the two
+   * side-by-side bars, following the card's always-visible shape pills.
+   *
+   * Both shapes share the axis binding (`id` → `axes[].seriesId`), the data
+   * block, the field and the palette colour, so switching the shape moves no
+   * axis, no scale and no legend.
+   *
+   * The bars are grouped by the extra `Subject` dimension instead of the model
+   * dimension: both series live in the same time band, VChart splits that band
+   * into two adjacent bar slots (`barGapInGroup`) and positions the amount bar
+   * left of the token bar. Without it the two series would paint on top of each
+   * other in the band centre.
+   *
+   * The tooltip has two shapes. `mark` keeps the single-subject key the card
+   * shows when a curve's mark is hovered. `dimension` feeds the shared bucket
+   * tooltip: VChart concatenates the series' dimension lines, so the amount
+   * series contributes the "Amount" row and the token series the "Tokens" row.
+   * Before this, neither series declared a dimension key, so VChart fell back to
+   * the dimension field and both rows repeated the bucket label (`11-23 – 11-29`).
+   */
+  const buildConsumptionDualSeries = (options: {
+    id: string
+    dataId: string
+    yField: 'Amount' | 'Tokens'
+    color: string
+    label: string
+    formatValue: (value: number) => string
+    chartType: ConsumptionDistributionChartType
+  }): VChartSpec => {
+    const valueOf = (datum: Record<string, unknown>) =>
+      Number(datum?.[options.yField]) || 0
+    const series: VChartSpec = {
+      type: options.chartType,
+      id: options.id,
+      dataId: options.dataId,
+      // The bars split the shared time band by subject; the areas overlay the
+      // band itself.
+      xField: options.chartType === 'bar' ? ['Time', 'Subject'] : 'Time',
+      yField: options.yField,
+      // Overlay / grouped, never stack: the two subjects differ by 3–4 orders
+      // of magnitude, so a stack would flatten one of them against the axis.
+      stack: false,
+      tooltip: {
+        mark: {
+          content: [
+            {
+              key: () => options.label,
+              value: (datum: Record<string, unknown>) =>
+                options.formatValue(valueOf(datum)),
+            },
+          ],
+        },
+        dimension: {
+          // The bucket the pointer is in, as the bottom band labels it; VChart
+          // would derive the same from the dimension field, stated here so the
+          // title stays the bucket and not one of the two rows.
+          title: {
+            value: (datum: Record<string, unknown>) => datum?.Time,
+          },
+          content: [
+            {
+              key: () => options.label,
+              value: (datum: Record<string, unknown>) =>
+                options.formatValue(valueOf(datum)),
+            },
+          ],
+        },
+      },
+    }
+
+    if (options.chartType === 'bar') {
+      // Two thin bars per time bucket, a small gap apart, each in its subject
+      // colour: solid, with the card's 6px rounded top. No stack, so the whole
+      // bar takes the corners instead of a per-segment stack callback.
+      series.barMaxWidth = DUAL_BAR_MAX_WIDTH
+      series.barMinWidth = DUAL_BAR_MIN_WIDTH
+      series.barGapInGroup = DUAL_BAR_GAP_IN_GROUP
+      series.bar = {
+        style: {
+          fill: options.color,
+          fillOpacity: DUAL_BAR_FILL_OPACITY,
+          cornerRadius: [...DUAL_BAR_TOP_CORNERS],
+        },
+        state: { hover: { stroke: emphasisStroke, lineWidth: 1 } },
+      }
+      return series
+    }
+
+    series.area = {
+      style: {
+        fill: options.color,
+        fillOpacity: AREA_FILL_OPACITY,
+        curveType: 'monotone',
+      },
+    }
+    series.line = {
+      style: {
+        stroke: options.color,
+        lineWidth: DASHBOARD_CHART_LINE_WIDTH,
+        curveType: 'monotone',
+      },
+    }
+    series.point = buildDashboardPointSpec(false)
+    return series
+  }
+
+  /**
+   * The `common` spec of the "both" subject: amount on the left axis, token on
+   * the right axis, one shared time band.
+   *
+   * Each axis is bound to its series through `seriesId` (VChart's supported
+   * dual-axis shape), and the right axis hides its grid so the plot keeps one
+   * grid. `legends` stays hidden like every other spec: the card explains the
+   * two subjects itself, because a model legend would empty these total blocks.
+   *
+   * `chartType` is the card's shape switch: `area` keeps both subjects as
+   * translucent overlays, `bar` draws them side by side. The two series stay in
+   * one paint order (amount, tokens) whichever shape is chosen.
+   */
+  const buildConsumptionDualSpec = (
+    amountValues: Array<{ Time: string; Amount: number; Subject: 'Amount' }>,
+    tokenValues: Array<{ Time: string; Tokens: number; Subject: 'Tokens' }>,
+    chartType: ConsumptionDistributionChartType = 'area'
+  ): VChartSpec => {
+    const amountAxisMax = amountValues.reduce(
+      (max, row) => Math.max(max, Number(row.Amount) || 0),
+      0
+    )
+
+    const amountSeries = buildConsumptionDualSeries({
+      id: 'consumption-amount',
+      dataId: 'consumptionAmountData',
+      yField: 'Amount',
+      color: dualSeriesColors[0],
+      label: tt('Amount'),
+      formatValue: formatQuotaValue,
+      chartType,
+    })
+    const tokenSeries = buildConsumptionDualSeries({
+      id: 'consumption-tokens',
+      dataId: 'consumptionTokenData',
+      yField: 'Tokens',
+      color: dualSeriesColors[1],
+      label: tt('Tokens'),
+      formatValue: formatCount,
+      chartType,
+    })
+
+    return {
+      type: 'common',
+      data: [
+        { id: 'consumptionAmountData', values: amountValues },
+        { id: 'consumptionTokenData', values: tokenValues },
+      ],
+      series: [amountSeries, tokenSeries],
+      color: dualSeriesColors,
+      axes: [
+        {
+          orient: 'left',
+          type: 'linear',
+          seriesId: ['consumption-amount'],
+          label: {
+            formatMethod: (value: number) =>
+              renderQuotaCompat(value, amountAxisDigits(amountAxisMax)),
+          },
+          grid: { visible: true },
+        },
+        {
+          orient: 'right',
+          type: 'linear',
+          seriesId: ['consumption-tokens'],
+          label: { formatMethod: (value: number) => formatCount(value) },
+          grid: { visible: false },
+        },
+        { orient: 'bottom', type: 'band' },
+      ],
+      legends: { visible: false },
+      background: { fill: 'transparent' },
+      animation: true,
     }
   }
 
@@ -229,17 +532,66 @@ export function processChartData(
         xField: 'Time',
         yField: 'Usage',
         seriesField: 'Model',
+        // Overlay in every branch: the loading/empty chart must not flip the
+        // area subject to a stack before the first data frame arrives.
+        stack: false,
+        legends: { visible: false },
+        color: emptyColor,
+        area: {
+          style: {
+            fillOpacity: AREA_FILL_OPACITY,
+            curveType: 'monotone',
+          },
+        },
+        line: {
+          style: {
+            lineWidth: DASHBOARD_CHART_LINE_WIDTH,
+            curveType: 'monotone',
+          },
+        },
+        point: buildDashboardPointSpec(false),
+      },
+      spec_line_tokens: {
+        type: 'bar',
+        data: [{ id: 'barTokensData', values: [] }],
+        xField: 'Time',
+        yField: 'Tokens',
+        seriesField: 'Model',
         stack: true,
         legends: { visible: false },
         color: emptyColor,
+      },
+      spec_area_tokens: {
+        type: 'area',
+        data: [{ id: 'areaTokensData', values: [] }],
+        xField: 'Time',
+        yField: 'Tokens',
+        seriesField: 'Model',
+        stack: false,
+        legends: { visible: false },
+        color: emptyColor,
+        area: {
+          style: {
+            fillOpacity: AREA_FILL_OPACITY,
+            curveType: 'monotone',
+          },
+        },
+        line: {
+          style: {
+            lineWidth: DASHBOARD_CHART_LINE_WIDTH,
+            curveType: 'monotone',
+          },
+        },
         point: buildDashboardPointSpec(false),
       },
+      spec_consumption_dual: buildConsumptionDualSpec([], [], dualChartType),
       spec_model_line: {
         type: 'area',
         data: [{ id: 'lineData', values: [] }],
         xField: 'Time',
         yField: 'Count',
         seriesField: 'Model',
+        stack: false,
         legends: { visible: false },
         color: emptyColor,
         point: buildDashboardPointSpec(false),
@@ -262,7 +614,8 @@ export function processChartData(
         },
       },
       totalQuotaDisplay: formatQuotaTotal(0),
-      totalCountDisplay: formatInt(0),
+      totalCountDisplay: formatCount(0),
+      totalTokensDisplay: formatCount(0),
     }
   }
 
@@ -336,26 +689,43 @@ export function processChartData(
     range: modelColorRange,
   }
 
-  // Pad time points if too few (default 7 points)
+  // Pad time points if too few (default 7 points).
+  //
+  // Padding must never replace the real buckets: the totals rendered next to
+  // the chart count every row, so a synthetic window that dropped older real
+  // buckets made the chart describe a sub-window while the cards described the
+  // whole selection. Real buckets are therefore always kept; only a dataset
+  // narrower than the window is padded, and the padding goes *before* its
+  // earliest bucket so the real buckets stay chronologically last.
   const MAX_TREND_POINTS = MAX_CHART_TREND_POINTS
   const fillTimePoints = (times: string[]) => {
     if (times.length >= MAX_TREND_POINTS) return times
-    const lastTime = Math.max(
-      ...data.map((item) => Number(item.created_at) || 0)
-    )
     let intervalSec = 3600
     if (timeGranularity === 'week') {
       intervalSec = 604800
     } else if (timeGranularity === 'day') {
       intervalSec = 86400
     }
-    const padded = Array.from({ length: MAX_TREND_POINTS }, (_, i) =>
+    let firstTimestamp = Number.POSITIVE_INFINITY
+    let lastTimestamp = Number.NEGATIVE_INFINITY
+    data.forEach((item) => {
+      const timestamp = Number(item.created_at) || 0
+      if (timestamp < firstTimestamp) firstTimestamp = timestamp
+      if (timestamp > lastTimestamp) lastTimestamp = timestamp
+    })
+    // The data already spans the window (sparse hours): show its real range
+    // instead of a seven-bucket window that would hide the earlier buckets.
+    const spannedBuckets =
+      Math.floor((lastTimestamp - firstTimestamp) / intervalSec) + 1
+    if (spannedBuckets >= MAX_TREND_POINTS) return times
+    const missingPoints = MAX_TREND_POINTS - times.length
+    const paddedPrefix = Array.from({ length: missingPoints }, (_, index) =>
       formatChartTime(
-        lastTime - (MAX_TREND_POINTS - 1 - i) * intervalSec,
+        firstTimestamp - (missingPoints - index) * intervalSec,
         timeGranularity
       )
     )
-    return padded
+    return [...paddedPrefix, ...times]
   }
   const chartTimes = fillTimePoints(sortedTimes)
 
@@ -378,12 +748,15 @@ export function processChartData(
     }))
     .sort((a, b) => b.value - a.value)
 
-  // Stacked bar: model quota distribution (quota -> USD)
+  // Stacked bar: model quota distribution (quota -> USD) and the token subject
+  // shares these rows, so the amount and the Token charts always describe the
+  // same buckets and the same model order.
   const lineValues: Array<{
     Time: string
     Model: string
     rawQuota: number
     Usage: number
+    Tokens: number
     TimeSum: number
   }> = []
 
@@ -399,6 +772,7 @@ export function processChartData(
         Model: model,
         rawQuota,
         Usage: usage,
+        Tokens: Number(stats?.tokens) || 0,
         TimeSum: 0,
       }
     })
@@ -423,7 +797,10 @@ export function processChartData(
 
   const areaValues: typeof lineValues = []
   chartTimes.forEach((time) => {
-    const buckets = new Map<string, { rawQuota: number; usage: number }>()
+    const buckets = new Map<
+      string,
+      { rawQuota: number; usage: number; tokens: number }
+    >()
     const modelMap = timeModelMap.get(time)
     let timeSum = 0
     sortedModels.forEach((model) => {
@@ -431,12 +808,14 @@ export function processChartData(
       const rawQuota = Number(stats?.quota) || 0
       const usd = rawQuota ? rawQuota / quotaPerUnit : 0
       const usage = usd ? Number(usd.toFixed(4)) : 0
+      const tokens = Number(stats?.tokens) || 0
       timeSum += rawQuota
       const key = topAreaModels.has(model) ? model : otherLabel
-      const prev = buckets.get(key) || { rawQuota: 0, usage: 0 }
+      const prev = buckets.get(key) || { rawQuota: 0, usage: 0, tokens: 0 }
       buckets.set(key, {
         rawQuota: prev.rawQuota + rawQuota,
         usage: Number((prev.usage + usage).toFixed(4)),
+        tokens: prev.tokens + tokens,
       })
     })
     for (const [model, vals] of buckets) {
@@ -445,10 +824,42 @@ export function processChartData(
         Model: model,
         rawQuota: vals.rawQuota,
         Usage: vals.usage,
+        Tokens: vals.tokens,
         TimeSum: timeSum,
       })
     }
   })
+
+  // Dual subject chart: one amount row and one token row per time bucket. The
+  // model breakdown stays out of "both" mode — 12 models × 2 subjects would be
+  // 24 series on two axes.
+  const totalsByTime = new Map<string, { amount: number; tokens: number }>()
+  lineValues.forEach((row) => {
+    const prev = totalsByTime.get(row.Time) || { amount: 0, tokens: 0 }
+    totalsByTime.set(row.Time, {
+      amount: prev.amount + row.rawQuota,
+      tokens: prev.tokens + row.Tokens,
+    })
+  })
+  // The `Subject` column is what lets the bar shape split one time band into
+  // the amount bar and the token bar; the area shape simply ignores it.
+  const dualAmountValues = chartTimes.map((time) => ({
+    Time: time,
+    Amount: totalsByTime.get(time)?.amount ?? 0,
+    Subject: 'Amount' as const,
+  }))
+  const dualTokenValues = chartTimes.map((time) => ({
+    Time: time,
+    Tokens: totalsByTime.get(time)?.tokens ?? 0,
+    Subject: 'Tokens' as const,
+  }))
+  // Also sum every row, not only the painted buckets: the token total must use
+  // the same full-selection source as `totalQuotaRaw` and `totalTimes`, so the
+  // two headline numbers of the dual chart stay comparable.
+  const totalTokensRaw = [...modelTotalsMap.values()].reduce(
+    (sum, stats) => sum + (Number(stats.tokens) || 0),
+    0
+  )
 
   // Line chart: model call trend (top models + "Other" bucket)
   const MAX_TREND_MODELS = 20
@@ -551,7 +962,7 @@ export function processChartData(
             {
               key: (datum: Record<string, unknown>) => datum?.Model,
               value: (datum: Record<string, unknown>) =>
-                formatInt(Number(datum?.value) || 0),
+                formatCount(Number(datum?.value) || 0),
             },
           ],
         },
@@ -648,7 +1059,7 @@ export function processChartData(
       },
       area: {
         style: {
-          fillOpacity: 0.08,
+          fillOpacity: AREA_FILL_OPACITY,
           curveType: 'monotone',
         },
       },
@@ -662,6 +1073,129 @@ export function processChartData(
       background: { fill: 'transparent' },
       animation: true,
     },
+    spec_line_tokens: {
+      type: 'bar',
+      data: [{ id: 'barTokensData', values: lineValues }],
+      xField: 'Time',
+      yField: 'Tokens',
+      seriesField: 'Model',
+      stack: true,
+      legends: { visible: false },
+      color: modelColor,
+      bar: {
+        // Same corner rule as the amount bar: only the visible top segment of a
+        // bucket is rounded, resolved from the rows VChart is painting.
+        style: {
+          cornerRadius: buildStackCornerRadius(
+            lineValues,
+            MODEL_TOKEN_STACK_FIELDS,
+            DASHBOARD_STACK_TOP_RADIUS
+          ),
+        },
+        state: {
+          hover: { stroke: emphasisStroke, lineWidth: 1 },
+        },
+      },
+      axes: [
+        { orient: 'bottom', type: 'band' },
+        {
+          orient: 'left',
+          type: 'linear',
+          label: { formatMethod: (value: number) => formatCount(value) },
+        },
+      ],
+      tooltip: {
+        mark: {
+          content: [
+            {
+              key: (datum: Record<string, unknown>) => datum?.Model,
+              value: (datum: Record<string, unknown>) =>
+                formatCount(Number(datum?.Tokens) || 0),
+            },
+          ],
+        },
+        dimension: {
+          content: [
+            {
+              key: (datum: Record<string, unknown>) => datum?.Model,
+              value: (datum: Record<string, unknown>) =>
+                Number(datum?.Tokens) || 0,
+            },
+          ],
+          updateContent: makeTooltipDimensionUpdateContent({
+            formatValue: formatCount,
+            rawField: 'Tokens',
+            totalField: null,
+          }),
+        },
+      },
+      background: { fill: 'transparent' },
+      animation: true,
+    },
+    spec_area_tokens: {
+      type: 'area',
+      data: [{ id: 'areaTokensData', values: areaValues }],
+      xField: 'Time',
+      yField: 'Tokens',
+      seriesField: 'Model',
+      stack: false,
+      legends: { visible: false },
+      color: modelColor,
+      axes: [
+        { orient: 'bottom', type: 'band' },
+        {
+          orient: 'left',
+          type: 'linear',
+          label: { formatMethod: (value: number) => formatCount(value) },
+        },
+      ],
+      tooltip: {
+        mark: {
+          content: [
+            {
+              key: (datum: Record<string, unknown>) => datum?.Model,
+              value: (datum: Record<string, unknown>) =>
+                formatCount(Number(datum?.Tokens) || 0),
+            },
+          ],
+        },
+        dimension: {
+          content: [
+            {
+              key: (datum: Record<string, unknown>) => datum?.Model,
+              value: (datum: Record<string, unknown>) =>
+                Number(datum?.Tokens) || 0,
+            },
+          ],
+          updateContent: makeTooltipDimensionUpdateContent({
+            collapseOverflow: false,
+            formatValue: formatCount,
+            rawField: 'Tokens',
+            totalField: null,
+          }),
+        },
+      },
+      area: {
+        style: {
+          fillOpacity: AREA_FILL_OPACITY,
+          curveType: 'monotone',
+        },
+      },
+      line: {
+        style: {
+          lineWidth: DASHBOARD_CHART_LINE_WIDTH,
+          curveType: 'monotone',
+        },
+      },
+      point: buildDashboardPointSpec(false),
+      background: { fill: 'transparent' },
+      animation: true,
+    },
+    spec_consumption_dual: buildConsumptionDualSpec(
+      dualAmountValues,
+      dualTokenValues,
+      dualChartType
+    ),
     spec_model_line: {
       type: 'area',
       data: [{ id: 'lineData', values: modelLineValues }],
@@ -681,7 +1215,7 @@ export function processChartData(
             {
               key: (datum: Record<string, unknown>) => datum?.Model,
               value: (datum: Record<string, unknown>) =>
-                formatInt(Number(datum?.Count) || 0),
+                formatCount(Number(datum?.Count) || 0),
             },
           ],
         },
@@ -714,11 +1248,11 @@ export function processChartData(
             for (let i = 0; i < array.length; i++) {
               const v = Number(array[i].value) || 0
               sum += v
-              array[i].value = formatInt(v)
+              array[i].value = formatCount(v)
             }
             array.unshift({
               key: tt('Total:'),
-              value: formatInt(sum),
+              value: formatCount(sum),
             })
             return array
           },
@@ -726,7 +1260,7 @@ export function processChartData(
       },
       area: {
         style: {
-          fillOpacity: 0.08,
+          fillOpacity: AREA_FILL_OPACITY,
           curveType: 'monotone',
         },
       },
@@ -763,7 +1297,7 @@ export function processChartData(
             {
               key: (datum: Record<string, unknown>) => datum?.Model,
               value: (datum: Record<string, unknown>) =>
-                formatInt(Number(datum?.Count) || 0),
+                formatCount(Number(datum?.Count) || 0),
             },
           ],
         },
@@ -772,7 +1306,8 @@ export function processChartData(
       animation: true,
     },
     totalQuotaDisplay: formatQuotaTotal(totalQuotaRaw),
-    totalCountDisplay: formatInt(totalTimes),
+    totalCountDisplay: formatCount(totalTimes),
+    totalTokensDisplay: formatCount(totalTokensRaw),
   }
 }
 

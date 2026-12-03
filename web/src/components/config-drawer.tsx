@@ -48,12 +48,15 @@ import {
 import { useThemeCustomization } from '@/context/theme-customization-provider'
 import { useTheme } from '@/context/theme-provider'
 import { useMediaQuery } from '@/hooks'
+import { toIntlLocale } from '@/i18n/languages'
+import { formatQuantity, resolveQuantityUnitSystem } from '@/lib/format'
 import {
   type CardSurface,
   type ConsoleBackground,
   type ContentLayout,
   DEFAULT_THEME_CUSTOMIZATION,
   getThemeFamily,
+  type NumberUnitsPreference,
   resolveThemeFont,
   THEME_FAMILIES,
   type ThemeFamily,
@@ -158,6 +161,7 @@ export function ThemeSettingsSheet(props: ThemeSettingsSheetProps) {
           <CardSurfaceConfig />
           <CardMotionConfig />
           <ConsoleBackgroundConfig />
+          <NumberUnitsConfig />
           <SidebarConfig />
           <ContentLayoutConfig />
         </div>
@@ -787,6 +791,143 @@ function ConsoleBackgroundConfig() {
         {t(
           'Applies inside the console only. The home and sign-in pages keep their starfield.'
         )}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * The four states both scopes offer. `Off` / `On` style labels are stored as
+ * i18n keys (registered in `i18n/static-keys.ts`) because the label is resolved
+ * from this table rather than from a literal translation call.
+ */
+const NUMBER_UNITS_OPTIONS: {
+  value: NumberUnitsPreference
+  labelKey: string
+}[] = [
+  { value: 'off', labelKey: 'Off' },
+  { value: 'auto', labelKey: 'Follow language' },
+  { value: 'zh', labelKey: 'Chinese units' },
+  { value: 'en', labelKey: 'English units' },
+]
+
+/** Sample count every option previews, so the four writing styles are visible. */
+const NUMBER_UNITS_PREVIEW_VALUE = 12_345
+
+/**
+ * One number-unit scope: its title, four state cards and the one-line
+ * description (PRD ac-5).
+ *
+ * Each card previews the *same* sample count in its own writing style, so the
+ * difference between "12,345", "12.35K" and "1.23万" is visible without leaving
+ * the sheet. `Follow language` previews whatever the interface language would
+ * resolve to right now, which is why the section passes the converted locale in
+ * rather than reading the language itself.
+ */
+function NumberUnitsGroup(props: {
+  id: string
+  title: string
+  description: string
+  value: NumberUnitsPreference
+  onChange: (value: NumberUnitsPreference) => void
+  locale: string | undefined
+}) {
+  const { t } = useTranslation()
+
+  return (
+    <div>
+      <span className='text-muted-foreground mb-1.5 block text-[0.625rem] leading-none font-medium'>
+        {props.title}
+      </span>
+      <Radio
+        value={props.value}
+        onValueChange={(v) => props.onChange(v as NumberUnitsPreference)}
+        className='grid w-full grid-cols-2 gap-2'
+        aria-label={props.title}
+        aria-describedby={`${props.id}-description`}
+      >
+        {NUMBER_UNITS_OPTIONS.map((option) => (
+          <ThemeOptionCard
+            key={option.value}
+            value={option.value}
+            label={t(option.labelKey)}
+            previewClassName='h-8'
+            preview={
+              <span className='text-foreground text-sm leading-none font-medium tabular-nums'>
+                {formatQuantity(NUMBER_UNITS_PREVIEW_VALUE, {
+                  locale: props.locale,
+                  system: resolveQuantityUnitSystem(option.value, props.locale),
+                })}
+              </span>
+            }
+          />
+        ))}
+      </Radio>
+      <p
+        id={`${props.id}-description`}
+        className='text-muted-foreground mt-1.5 text-[0.625rem] leading-relaxed'
+      >
+        {props.description}
+      </p>
+    </div>
+  )
+}
+
+/**
+ * Section: number units (PRD ac-1, ac-4, ac-5).
+ *
+ * 约束（改动前先读）：
+ * - 两个粒度就是一个 section 里的两组：工作台默认 `auto`（跟随界面语言，中文
+ *   万/亿/万亿、其余语言 K/M/B/T），数据看板默认 `off`（完整数字 + 千分位）。
+ *   两组各自落盘、互不影响，由 provider 的两个 setter 负责。
+ * - `SectionTitle` 不带 `index`：只有 01/02/03 是主题步骤，其余分节都不带序号，
+ *   这里沿用后者，避免把既有编号整体重排。
+ * - 组级可访问名称用组标题自身（`Workbench numbers` / `Dashboard numbers`），
+ *   说明文案走 `aria-describedby`；`Off` 复用既有键，不新增同义文案。
+ * - 重置只回本 section 的两个值；全局 `Reset` 由 provider 统一清键。
+ */
+function NumberUnitsConfig() {
+  const { t, i18n } = useTranslation()
+  const {
+    defaults,
+    customization,
+    setNumberUnitsDashboard,
+    setNumberUnitsWorkbench,
+  } = useThemeCustomization()
+  // The interface code (`zhCN` / `zhTW`) is not a BCP-47 tag: convert it once
+  // here so the preview text never hands a raw code to `Intl`.
+  const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
+  const isDefault =
+    customization.numberUnitsWorkbench === defaults.numberUnitsWorkbench &&
+    customization.numberUnitsDashboard === defaults.numberUnitsDashboard
+
+  return (
+    <div>
+      <SectionTitle
+        title={t('Number units')}
+        showReset={!isDefault}
+        onReset={() => {
+          setNumberUnitsWorkbench(defaults.numberUnitsWorkbench)
+          setNumberUnitsDashboard(defaults.numberUnitsDashboard)
+        }}
+      />
+      <div className='flex flex-col gap-3'>
+        <NumberUnitsGroup
+          id='number-units-workbench'
+          title={t('Workbench numbers')}
+          description={t('Choose how the workbench writes large numbers')}
+          value={customization.numberUnitsWorkbench}
+          onChange={setNumberUnitsWorkbench}
+          locale={locale}
+        />
+        <NumberUnitsGroup
+          id='number-units-dashboard'
+          title={t('Dashboard numbers')}
+          description={t('Choose how the dashboard writes large numbers')}
+          value={customization.numberUnitsDashboard}
+          onChange={setNumberUnitsDashboard}
+          locale={locale}
+        />
       </div>
     </div>
   )

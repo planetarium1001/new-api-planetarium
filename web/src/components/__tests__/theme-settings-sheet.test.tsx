@@ -245,12 +245,20 @@ describe('theme sheet sections', () => {
 })
 
 describe('theme sheet card motion', () => {
+  // "Off" is also a number-unit state, so every card-motion query is scoped to
+  // its own group instead of the whole sheet.
+  function cardMotionGroup(): HTMLElement {
+    return screen.getByRole('radiogroup', { name: 'Select card motion' })
+  }
+
   it('defaults to off without storing a preference', async () => {
     const user = renderThemeSheet()
     await openThemeSheet(user)
 
     expect(document.body).toHaveAttribute('data-card-motion', 'off')
-    expect(screen.getByRole('radio', { name: 'Off' })).toBeChecked()
+    expect(
+      within(cardMotionGroup()).getByRole('radio', { name: 'Off' })
+    ).toBeChecked()
     expect(localStorage.getItem(THEME_STORAGE_KEYS.motion)).toBeNull()
   })
 
@@ -258,9 +266,13 @@ describe('theme sheet card motion', () => {
     const user = renderThemeSheet()
     await openThemeSheet(user)
 
-    await user.click(screen.getByRole('radio', { name: 'On' }))
+    await user.click(
+      within(cardMotionGroup()).getByRole('radio', { name: 'On' })
+    )
 
-    expect(screen.getByRole('radio', { name: 'On' })).toBeChecked()
+    expect(
+      within(cardMotionGroup()).getByRole('radio', { name: 'On' })
+    ).toBeChecked()
     expect(document.body).toHaveAttribute('data-card-motion', 'on')
     expect(localStorage.getItem(THEME_STORAGE_KEYS.motion)).toBe('on')
   })
@@ -271,7 +283,9 @@ describe('theme sheet card motion', () => {
     await openThemeSheet(user)
 
     expect(document.body).toHaveAttribute('data-card-motion', 'on')
-    expect(screen.getByRole('radio', { name: 'On' })).toBeChecked()
+    expect(
+      within(cardMotionGroup()).getByRole('radio', { name: 'On' })
+    ).toBeChecked()
   })
 
   it('falls back to off for an unknown stored value', async () => {
@@ -280,14 +294,18 @@ describe('theme sheet card motion', () => {
     await openThemeSheet(user)
 
     expect(document.body).toHaveAttribute('data-card-motion', 'off')
-    expect(screen.getByRole('radio', { name: 'Off' })).toBeChecked()
+    expect(
+      within(cardMotionGroup()).getByRole('radio', { name: 'Off' })
+    ).toBeChecked()
   })
 
   it('turns card motion back off when the theme is reset', async () => {
     const user = renderThemeSheet()
     await openThemeSheet(user)
 
-    await user.click(screen.getByRole('radio', { name: 'On' }))
+    await user.click(
+      within(cardMotionGroup()).getByRole('radio', { name: 'On' })
+    )
     await user.click(
       screen.getByRole('button', {
         name: 'Reset all settings to default values',

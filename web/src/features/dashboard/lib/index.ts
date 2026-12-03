@@ -63,3 +63,9 @@ export {
 } from './flow'
 export { safeDivide, calculateDashboardStats } from './stats'
 export { getPreviewText } from './text'
+export type {
+  ChartNumberUnits,
+  ConsumptionDistributionMetric,
+  ProcessedChartData,
+  ProcessedUserChartData,
+} from '@/features/dashboard/types'

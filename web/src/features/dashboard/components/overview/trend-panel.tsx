@@ -22,8 +22,8 @@ import { useTranslation } from 'react-i18next'
 
 import { ChartLegend, useChartLegendSelection } from '@/components/chart-legend'
 import type { QuotaDataItem } from '@/features/dashboard/types'
-import { toIntlLocale } from '@/i18n/languages'
-import { formatCompactNumber, formatQuota } from '@/lib/format'
+import { useNumberUnits } from '@/hooks/use-number-units'
+import { formatQuota } from '@/lib/format'
 import { useChartPalette, useChartTheme } from '@/lib/use-chart-theme'
 
 import { buildTrendSeriesColors } from './lib/overview-chart'
@@ -91,8 +91,8 @@ const CHART_TYPE_OPTIONS = [
  * `role='img'` text alternative instead of a chart library legend.
  */
 export function TrendPanel(props: TrendPanelProps) {
-  const { t, i18n } = useTranslation()
-  const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
+  const { t } = useTranslation()
+  const { formatQuantity } = useNumberUnits('workbench')
   const { resolvedTheme, themeReady } = useChartTheme()
   const palette = useChartPalette()
   const [ownChartType, setOwnChartType] = useState<TrendChartType>('area')
@@ -144,9 +144,9 @@ export function TrendPanel(props: TrendPanelProps) {
   const formatValue = useMemo(
     () =>
       trend.measure === 'tokens'
-        ? (value: number) => formatCompactNumber(value, locale)
+        ? (value: number) => formatQuantity(value)
         : (value: number) => formatQuota(value),
-    [locale, trend.measure]
+    [formatQuantity, trend.measure]
   )
 
   let description = t('Quota usage by model over the selected range')
@@ -162,7 +162,7 @@ export function TrendPanel(props: TrendPanelProps) {
     trend.measure === 'tokens' ? t('Total tokens') : t('Total quota')
   const totalValue =
     trend.measure === 'tokens'
-      ? formatCompactNumber(trend.total, locale)
+      ? formatQuantity(trend.total)
       : formatQuota(trend.total)
   description = `${description} · ${totalLabel}: ${totalValue}`
 

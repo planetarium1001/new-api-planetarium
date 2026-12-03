@@ -142,6 +142,19 @@
     "theme.family.terracotta": "赤陶",
     "theme.family.terracotta.description": "暖紙與陶土色，赤陶般的控制台配色。",
     "theme.flavor.terracotta-day": "赤陶 晝",
-    "theme.flavor.terracotta-night": "赤陶 夜"
+    "theme.flavor.terracotta-night": "赤陶 夜",
+    "Number units": "數字單位",
+    "Follow language": "跟隨語言",
+    "Chinese units": "中文單位",
+    "English units": "英文單位",
+    "Workbench numbers": "工作台數字",
+    "Dashboard numbers": "數據看板數字",
+    "Choose how the workbench writes large numbers": "選擇工作台如何書寫大數字",
+    "Choose how the dashboard writes large numbers": "選擇數據看板如何書寫大數字",
+    "Token consumption": "Token 消耗",
+    "Amount & tokens": "金額與 Token",
+    "Amount bars": "金額柱狀",
+    "Token bars": "Token 柱狀",
+    "Bar shape": "柱狀形態"
   }
 }

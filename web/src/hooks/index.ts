@@ -27,3 +27,12 @@ export { useDebounce } from './use-debounce'
 
 // Media Query
 export { useMediaQuery } from './use-media-query'
+
+// Number Units (scope-bound formatting contract)
+export { useNumberUnits } from './use-number-units'
+export type {
+  NumberUnits,
+  NumberUnitsFormatter,
+  NumberUnitsFormatterOptions,
+  NumberUnitsScope,
+} from './use-number-units'

@@ -142,6 +142,19 @@
     "theme.family.terracotta": "Terracotta",
     "theme.family.terracotta.description": "Giấy ấm và mực đất nung, bảng màu terracotta.",
     "theme.flavor.terracotta-day": "Terracotta · ngày",
-    "theme.flavor.terracotta-night": "Terracotta · đêm"
+    "theme.flavor.terracotta-night": "Terracotta · đêm",
+    "Number units": "Đơn vị số",
+    "Follow language": "Theo ngôn ngữ",
+    "Chinese units": "Đơn vị tiếng Trung",
+    "English units": "Đơn vị tiếng Anh",
+    "Workbench numbers": "Số của bàn làm việc",
+    "Dashboard numbers": "Số của bảng điều khiển",
+    "Choose how the workbench writes large numbers": "Chọn cách bàn làm việc hiển thị số lớn",
+    "Choose how the dashboard writes large numbers": "Chọn cách bảng điều khiển hiển thị số lớn",
+    "Token consumption": "Tiêu thụ mã thông báo",
+    "Amount & tokens": "Số lượng và mã thông báo",
+    "Amount bars": "Số lượng dạng cột",
+    "Token bars": "Mã thông báo dạng cột",
+    "Bar shape": "Hình dạng cột"
   }
 }

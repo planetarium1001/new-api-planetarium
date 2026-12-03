@@ -29,8 +29,8 @@ import { useTranslation } from 'react-i18next'
 
 import type { QuotaDataItem } from '@/features/dashboard/types'
 import { formatUptimePct } from '@/features/performance-metrics/lib/format'
-import { toIntlLocale } from '@/i18n/languages'
-import { formatCompactNumber, formatNumber, formatQuota } from '@/lib/format'
+import { useNumberUnits } from '@/hooks/use-number-units'
+import { formatQuota } from '@/lib/format'
 
 import { StatRetryNotice } from '../ui/stat-retry-notice'
 import { StatTile } from '../ui/stat-tile'
@@ -70,8 +70,8 @@ interface KpiGridProps {
  * to stay scannable as four peers (ac-6: one highlight card per page).
  */
 export function KpiGrid(props: KpiGridProps) {
-  const { t, i18n } = useTranslation()
-  const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
+  const { t } = useTranslation()
+  const { formatQuantity } = useNumberUnits('workbench')
   const todayStart = useMemo(() => getTodayStartTimestamp(), [])
   const today = useMemo(
     () => summarizeUsage(props.items, todayStart),
@@ -109,7 +109,7 @@ export function KpiGrid(props: KpiGridProps) {
           asGroup
           label={t("Today's usage")}
           value={formatQuota(today.quota)}
-          badge={`${formatCompactNumber(today.tokens, locale)} ${t('Tokens')}`}
+          badge={`${formatQuantity(today.tokens)} ${t('Tokens')}`}
           note={t('Since midnight')}
           icon={Flame}
           loading={usageLoading}
@@ -119,9 +119,9 @@ export function KpiGrid(props: KpiGridProps) {
         <StatTile
           asGroup
           label={t("Today's requests")}
-          value={formatNumber(today.requests, locale)}
+          value={formatQuantity(today.requests)}
           badge={t('Total requests: {{count}}', {
-            count: formatNumber(props.requestCount, locale),
+            count: formatQuantity(props.requestCount),
           })}
           note={t('Since midnight')}
           icon={Activity}

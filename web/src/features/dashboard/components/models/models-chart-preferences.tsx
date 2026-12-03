@@ -33,12 +33,14 @@ import {
 } from '@/components/ui/select'
 import {
   CONSUMPTION_DISTRIBUTION_CHART_OPTIONS,
+  CONSUMPTION_DISTRIBUTION_METRIC_OPTIONS,
   MODEL_ANALYTICS_CHART_OPTIONS,
   TIME_GRANULARITY_OPTIONS,
   TIME_RANGE_PRESETS,
 } from '@/features/dashboard/constants'
 import type {
   ConsumptionDistributionChartType,
+  ConsumptionDistributionMetric,
   DashboardChartPreferences,
   ModelAnalyticsChartTab,
 } from '@/features/dashboard/types'
@@ -172,6 +174,38 @@ export function ModelsChartPreferences(props: ModelsChartPreferencesProps) {
           <SelectContent alignItemWithTrigger={false}>
             <SelectGroup>
               {CONSUMPTION_DISTRIBUTION_CHART_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {t(option.labelKey)}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+      </div>
+      <div className='grid gap-1.5'>
+        <Label htmlFor='consumption-distribution-metric'>
+          {t('Value metric')}
+        </Label>
+        <Select
+          items={CONSUMPTION_DISTRIBUTION_METRIC_OPTIONS.map((option) => ({
+            value: option.value,
+            label: t(option.labelKey),
+          }))}
+          value={draft.consumptionDistributionMetric}
+          onValueChange={(value) =>
+            setDraft((prev) => ({
+              ...prev,
+              consumptionDistributionMetric:
+                value as ConsumptionDistributionMetric,
+            }))
+          }
+        >
+          <SelectTrigger id='consumption-distribution-metric'>
+            <SelectValue placeholder={t('Select default chart')} />
+          </SelectTrigger>
+          <SelectContent alignItemWithTrigger={false}>
+            <SelectGroup>
+              {CONSUMPTION_DISTRIBUTION_METRIC_OPTIONS.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
                   {t(option.labelKey)}
                 </SelectItem>

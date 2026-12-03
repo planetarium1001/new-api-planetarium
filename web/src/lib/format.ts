@@ -29,6 +29,23 @@ import {
 // Number Formatting
 // ============================================================================
 
+/**
+ * Quantity units (万/亿/万亿 and K/M/B/T) live in their own pure module so the
+ * `lib/` entry stays the only import path components need. See
+ * `quantity-units.ts` for the ladder and threshold rules.
+ */
+export {
+  formatQuantity,
+  DEFAULT_QUANTITY_FRACTION_DIGITS,
+  QUANTITY_LADDERS,
+  resolveQuantityUnitSystem,
+  type FormatQuantityOptions,
+  type QuantityLadder,
+  type QuantityLadderTier,
+  type QuantityUnitPreference,
+  type QuantityUnitSystem,
+} from './quantity-units'
+
 export function formatNumber(
   value: number | null | undefined,
   locales?: Intl.LocalesArgument

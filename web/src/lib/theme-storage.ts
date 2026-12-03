@@ -80,6 +80,17 @@ export const THEME_STORAGE_KEYS = {
    * 首帧脚本：控制台不是入口页，provider 同步读盘保证首帧即正确档位。
    */
   consoleBackground: 'newapi:theme:v1:console-background',
+  /**
+   * Workbench number units (`off` | `auto` | `zh` | `en`); default `auto`.
+   *
+   * Scope key of its own: the workbench and the data dashboard are configured
+   * separately (PRD ac-4), so one shared key would let one page rewrite the
+   * other. `auto` is the default and, like `cardSurface` / `motion`, is never
+   * stored — “no key” means `auto`, only an explicit choice writes the key.
+   */
+  numberUnitsWorkbench: 'newapi:theme:v1:number-units-workbench',
+  /** Dashboard number units (`off` | `auto` | `zh` | `en`); default `off`. */
+  numberUnitsDashboard: 'newapi:theme:v1:number-units-dashboard',
   legacyPreset: 'newapi:theme:v1:preset',
   legacyMode: 'newapi:theme:v1:mode',
 } as const

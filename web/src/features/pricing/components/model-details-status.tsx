@@ -26,7 +26,7 @@ import { toIntlLocale } from '@/i18n/languages'
 import { formatNumber, formatCompactNumber } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-import { replaceModelInPath } from '../lib/model-helpers'
+import { selectStandardEndpoints } from '../lib/endpoint-tabs'
 import {
   formatRatePct,
   getAvailabilityRate,
@@ -156,19 +156,15 @@ export const ModelDetailsStatus = memo(function ModelDetailsStatus(
   const summary = useMemo(() => summarizeAvailability(series), [series])
   const availability = getAvailabilityRate(series)
 
-  const endpointRows = useMemo(() => {
-    const types = props.model.supported_endpoint_types || []
-    return types
-      .map((type) => {
-        const info = props.endpointMap[type] || {}
-        let path = info.path || ''
-        if (path && path.includes('{model}')) {
-          path = replaceModelInPath(path, props.model.model_name || '')
-        }
-        return { type, path }
-      })
-      .filter((endpoint) => Boolean(endpoint.path))
-  }, [props.model, props.endpointMap])
+  const endpointRows = useMemo(
+    () =>
+      selectStandardEndpoints(
+        props.model.supported_endpoint_types,
+        props.endpointMap,
+        props.model.model_name
+      ),
+    [props.model, props.endpointMap]
+  )
 
   const cells = [
     {
@@ -307,7 +303,7 @@ export const ModelDetailsStatus = memo(function ModelDetailsStatus(
               >
                 <code className='truncate font-mono'>{endpoint.path}</code>
                 <span className='text-muted-foreground shrink-0'>
-                  {endpoint.type}
+                  {endpoint.label}
                 </span>
               </li>
             ))}

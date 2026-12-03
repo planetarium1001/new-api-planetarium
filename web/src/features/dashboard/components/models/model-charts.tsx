@@ -43,6 +43,7 @@ import type {
   ModelAnalyticsChartTab,
   QuotaDataItem,
 } from '@/features/dashboard/types'
+import { useNumberUnits } from '@/hooks'
 import { useThemeRadiusPx } from '@/lib/theme-radius'
 import type { TimeGranularity } from '@/lib/time'
 import { useChartPalette } from '@/lib/use-chart-theme'
@@ -80,6 +81,9 @@ export function ModelCharts(props: ModelChartsProps) {
     props.defaultChartTab ?? 'trend'
   )
   const palette = useChartPalette()
+  // The dashboard owns its number-unit scope; the spec factory only formats
+  // through what is injected here, so every axis, tooltip and total agrees.
+  const numberUnits = useNumberUnits('dashboard')
   const [themeReady, setThemeReady] = useState(false)
   const themeManagerRef = useRef<
     (typeof import('@visactor/vchart'))['ThemeManager'] | null
@@ -116,9 +120,18 @@ export function ModelCharts(props: ModelChartsProps) {
         timeGranularity,
         t,
         chartRadius,
-        palette
+        palette,
+        numberUnits
       ),
-    [props.data, props.loading, timeGranularity, t, chartRadius, palette]
+    [
+      props.data,
+      props.loading,
+      timeGranularity,
+      t,
+      chartRadius,
+      palette,
+      numberUnits,
+    ]
   )
 
   // Trend/proportion/ranking all key their series on the same datum field, so

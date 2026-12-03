@@ -210,3 +210,46 @@ describe('filterChartSpec', () => {
     expect(filterChartSpec(spec, MODEL_FIELD, ['model-a'])).toBe(spec)
   })
 })
+
+describe('dual consumption spec', () => {
+  /**
+   * The shape `spec_consumption_dual` builds: two subject blocks keyed by
+   * `Amount` / `Tokens` and two area series, with no `Model` column at all.
+   */
+  const dualSpec = {
+    type: 'common',
+    data: [
+      {
+        id: 'consumptionAmountData',
+        values: [{ Time: '12-31 20:00', Amount: 600_000 }],
+      },
+      {
+        id: 'consumptionTokenData',
+        values: [{ Time: '12-31 20:00', Tokens: 6_000_000 }],
+      },
+    ],
+    series: [
+      {
+        type: 'area',
+        id: 'consumption-amount',
+        dataId: 'consumptionAmountData',
+      },
+      {
+        type: 'area',
+        id: 'consumption-tokens',
+        dataId: 'consumptionTokenData',
+      },
+    ],
+  }
+
+  test('offers no model series, so the card cannot render a model legend', () => {
+    expect(chartSeriesNames(dualSpec, MODEL_FIELD)).toEqual([])
+    expect(chartLegendItems(dualSpec, MODEL_FIELD)).toEqual([])
+  })
+
+  test('is left untouched by a stale model selection', () => {
+    // Filtering on `Model` would empty both subject blocks; keeping the spec
+    // as-is is what makes "both" mode independent of the legend state.
+    expect(filterChartSpec(dualSpec, MODEL_FIELD, ['model-a'])).toBe(dualSpec)
+  })
+})

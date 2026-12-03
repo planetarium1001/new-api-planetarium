@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import type { QuantityUnitSystem } from '@/lib/quantity-units'
 import type { TimeGranularity } from '@/lib/time'
 
 // ============================================================================
@@ -193,12 +194,56 @@ export interface DashboardFilters {
   username?: string
 }
 
+/**
+ * How the consumption-distribution card is drawn (PRD ac-12).
+ *
+ * One switch serves both subjects: with a single subject it picks the stacked
+ * model bars or the overlay model areas; with the dual subject it picks two
+ * side-by-side bars or two translucent overlays. The card head always shows the
+ * two pills, so the choice never disappears.
+ */
 export type ConsumptionDistributionChartType = 'bar' | 'area'
+
+/**
+ * The single subject of the consumption-distribution card (PRD ac-12).
+ *
+ * The card head renders these two as independently pressed pills: one pressed
+ * means that subject alone, both pressed mean the dual chart. The stored
+ * preference keeps the third, derived state `both` (see
+ * `ConsumptionDistributionMetric`), so reading or saving a metric always goes
+ * through the set ↔ `quota | tokens | both` mapping.
+ */
+export type ConsumptionDistributionSubject = 'quota' | 'tokens'
+
+/**
+ * Selection of the two subject pills: at least one entry stays `true`.
+ *
+ * `quota` is the amount subject, `tokens` the Token subject.
+ */
+export type ConsumptionDistributionSelection = Record<
+  ConsumptionDistributionSubject,
+  boolean
+>
+
+/**
+ * What the consumption-distribution card plots.
+ *
+ * - `quota` — the amount subject only (the historical chart).
+ * - `tokens` — the Token subject only.
+ * - `both` — one common chart: amount and tokens on the left/right axes,
+ *   overlay areas or side-by-side bars (see `ConsumptionDistributionChartType`),
+ *   never stacked, totals only.
+ *
+ * The card derives this from its two pressed subject pills; the preference
+ * record stores it verbatim.
+ */
+export type ConsumptionDistributionMetric = 'quota' | 'tokens' | 'both'
 
 export type ModelAnalyticsChartTab = 'trend' | 'proportion' | 'top'
 
 export interface DashboardChartPreferences {
   consumptionDistributionChart: ConsumptionDistributionChartType
+  consumptionDistributionMetric: ConsumptionDistributionMetric
   modelAnalyticsChart: ModelAnalyticsChartTab
   defaultTimeRangeDays: number
   defaultTimeGranularity: TimeGranularity
@@ -245,14 +290,39 @@ export type PingStatusMap = Record<string, PingStatus>
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type VChartSpec = Record<string, any>
 
+/**
+ * Quantity-unit settings injected into the chart spec builders.
+ *
+ * `useNumberUnits('dashboard')` has already resolved the preference and the
+ * interface language, so the builders never resolve either themselves: they
+ * only format through the injected locale and system. `enabled: false` (or
+ * `system: 'off'`) writes the plain grouped number (`2,497,294`).
+ */
+export interface ChartNumberUnits {
+  enabled: boolean
+  system: QuantityUnitSystem
+  locale?: string
+}
+
 export interface ProcessedChartData {
   spec_pie: VChartSpec
   spec_line: VChartSpec
   spec_area: VChartSpec
   spec_model_line: VChartSpec
   spec_rank_bar: VChartSpec
+  /** Token-subject twin of `spec_line` (`yField: 'Tokens'`, stacked bars). */
+  spec_line_tokens: VChartSpec
+  /** Token-subject twin of `spec_area` (`yField: 'Tokens'`, overlay area). */
+  spec_area_tokens: VChartSpec
+  /**
+   * Amount and Token totals on one `common` chart: amount on the left axis,
+   * Tokens on the right axis, no model breakdown. One shared shape switch picks
+   * two translucent overlays (`area`) or two side-by-side bars (`bar`).
+   */
+  spec_consumption_dual: VChartSpec
   totalQuotaDisplay: string
   totalCountDisplay: string
+  totalTokensDisplay: string
 }
 
 export interface ProcessedUserChartData {

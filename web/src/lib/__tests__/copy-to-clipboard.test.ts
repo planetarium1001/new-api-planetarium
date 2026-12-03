@@ -31,7 +31,8 @@ const { execCommandMock } = vi.hoisted(() => ({ execCommandMock: vi.fn() }))
 
 beforeEach(() => {
   execCommandMock.mockReset()
-  document.execCommand = execCommandMock as unknown as typeof document.execCommand
+  document.execCommand =
+    execCommandMock as unknown as typeof document.execCommand
 })
 
 afterEach(() => {

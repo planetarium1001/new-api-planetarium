@@ -142,6 +142,19 @@
     "theme.family.terracotta": "Terracotta",
     "theme.family.terracotta.description": "Warm paper and clay ink, a terracotta console palette.",
     "theme.flavor.terracotta-day": "Terracotta Day",
-    "theme.flavor.terracotta-night": "Terracotta Night"
+    "theme.flavor.terracotta-night": "Terracotta Night",
+    "Number units": "Number units",
+    "Follow language": "Follow language",
+    "Chinese units": "Chinese units",
+    "English units": "English units",
+    "Workbench numbers": "Workbench numbers",
+    "Dashboard numbers": "Dashboard numbers",
+    "Choose how the workbench writes large numbers": "Choose how the workbench writes large numbers",
+    "Choose how the dashboard writes large numbers": "Choose how the dashboard writes large numbers",
+    "Token consumption": "Token consumption",
+    "Amount & tokens": "Amount & tokens",
+    "Amount bars": "Amount bars",
+    "Token bars": "Token bars",
+    "Bar shape": "Bar shape"
   }
 }

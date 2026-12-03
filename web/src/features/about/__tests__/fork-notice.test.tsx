@@ -22,9 +22,9 @@ For commercial licensing, please contact support@quantumnous.com
  * never translated), and keep the One API (MIT) attribution visible regardless
  * of the admin-configured about content.
  *
- * 0.1.0-rc.5 (D3): the source entry shows both version forms — the short human
- * release (`0.1.0-rc.5`) and, as small machine text, the full running string
- * (`v0.1.0-rc.5+up.04dfcbb`) that also stays on `data-source-version`.
+ * 0.1.0-rc.6 (D3): the source entry shows both version forms — the short human
+ * release (`0.1.0-rc.6`) and, as small machine text, the full running string
+ * (`v0.1.0-rc.6+up.080997b`) that also stays on `data-source-version`.
  */
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
@@ -35,10 +35,10 @@ const UPSTREAM_REPOSITORY_URL = 'https://github.com/QuantumNous/new-api'
 const UPSTREAM_ORGANIZATION_URL = 'https://github.com/QuantumNous'
 const UPSTREAM_LICENSE_URL = `${UPSTREAM_REPOSITORY_URL}/blob/main/LICENSE`
 const SOURCE_REPOSITORY_URL =
-  'https://github.com/planetarium1001/new-api-planetarium/tree/planetarium/v0.1.0-rc.5'
-const RELEASE_VERSION = 'v0.1.0-rc.5'
-const RELEASE_SHORT_VERSION = '0.1.0-rc.5'
-const RUNNING_VERSION = 'v0.1.0-rc.5+up.04dfcbb'
+  'https://github.com/planetarium1001/new-api-planetarium/tree/planetarium/v0.1.0-rc.6'
+const RELEASE_VERSION = 'v0.1.0-rc.6'
+const RELEASE_SHORT_VERSION = '0.1.0-rc.6'
+const RUNNING_VERSION = 'v0.1.0-rc.6+up.080997b'
 const UPSTREAM_ATTRIBUTION_SENTENCE =
   'Frontend design and development by New API contributors.'
 const ONE_API_REPOSITORY_URL = 'https://github.com/songquanpeng/one-api'
@@ -96,7 +96,7 @@ describe('corresponding source entry (AGPL-3.0 §13, ac-10)', () => {
     render(<ForkNotice />)
     const notice = screen.getByRole('region', { name: 'Modification notes' })
 
-    // D3: people read `0.1.0-rc.5`; the full `v0.1.0-rc.5` stays as small
+    // D3: people read `0.1.0-rc.6`; the full `v0.1.0-rc.6` stays as small
     // machine text on the same row, so neither form is hidden.
     expect(
       within(notice).getByText(RELEASE_SHORT_VERSION, { selector: 'span' })
@@ -107,7 +107,7 @@ describe('corresponding source entry (AGPL-3.0 §13, ac-10)', () => {
   })
 
   it('anchors the source link to the running version reported by /api/status', () => {
-    render(<ForkNotice runtimeVersion='0.1.0-rc.5+up.04dfcbb' />)
+    render(<ForkNotice runtimeVersion='0.1.0-rc.6+up.080997b' />)
     const notice = screen.getByRole('region', { name: 'Modification notes' })
 
     const sourceLink = within(notice).getByRole('link', {

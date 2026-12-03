@@ -17,7 +17,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { useEffect, useState } from 'react'
-import { useTranslation } from 'react-i18next'
 
 import { IconBadge } from '@/components/ui/icon-badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -32,34 +31,33 @@ import type {
   QuotaDataItem,
   DashboardFilters,
 } from '@/features/dashboard/types'
-import { toIntlLocale } from '@/i18n/languages'
-import { formatCompactNumber, formatNumber, formatQuota } from '@/lib/format'
+import { useNumberUnits } from '@/hooks'
+import { formatNumber, formatQuota } from '@/lib/format'
 import { computeTimeRange } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
+
+/**
+ * The complete value behind a card number, in the dashboard locale.
+ *
+ * `useNumberUnits` already converted the interface language code to a BCP-47
+ * locale once (design §1); this helper only binds that locale to the shared
+ * formatter, so the `title` always carries the same locale as the display.
+ */
+function formatFullValue(value: number, locale?: string): string {
+  return formatNumber(value, locale)
+}
 
 interface LogStatCardsProps {
   filters?: DashboardFilters
   onDataUpdate?: (data: QuotaDataItem[], loading: boolean) => void
 }
 
-const MAX_INLINE_STAT_CHARS = 7
-
-function formatStatNumber(value: number, locale: Intl.LocalesArgument) {
-  const fullValue = formatNumber(value, locale)
-  const displayValue =
-    fullValue.length > MAX_INLINE_STAT_CHARS
-      ? formatCompactNumber(value, locale)
-      : fullValue
-
-  return {
-    displayValue,
-    fullValue,
-  }
-}
-
 export function LogStatCards(props: LogStatCardsProps) {
-  const { i18n } = useTranslation()
+  // The dashboard has its own number-unit scope: closing it here writes the
+  // full grouped number (2,597,294) and never flips to a compact form once the
+  // value crosses some character count.
+  const numberUnits = useNumberUnits('dashboard')
   const statCardsConfig = useModelStatCardsConfig()
   const user = useAuthStore((state) => state.auth.user)
   const isAdmin = !!(user?.role && user.role >= 10)
@@ -123,14 +121,18 @@ export function LogStatCards(props: LogStatCardsProps) {
 
   const items = statCardsConfig.map((config) => {
     const rawValue = config.getValue(adaptedStats, timeRangeMinutes)
-    const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
+    // Money never takes the quantity formatter; counts and Tokens always do,
+    // and the complete value stays readable through the `title` attribute.
     const formatted =
       config.key === 'quota'
         ? {
             displayValue: formatQuota(rawValue),
             fullValue: formatQuota(rawValue),
           }
-        : formatStatNumber(rawValue, locale)
+        : {
+            displayValue: numberUnits.formatQuantity(rawValue),
+            fullValue: formatFullValue(rawValue, numberUnits.locale),
+          }
 
     return {
       key: config.key,

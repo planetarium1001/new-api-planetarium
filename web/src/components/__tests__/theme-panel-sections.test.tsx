@@ -152,8 +152,31 @@ describe('theme sheet structure', () => {
       'Select card opacity',
       'Select card motion',
       'Select console background',
+      'Workbench numbers',
+      'Dashboard numbers',
     ]) {
       expect(screen.getByRole('radiogroup', { name })).toBeInTheDocument()
+    }
+  })
+
+  it('keeps the number-units groups after the console backdrop and in scope order', async () => {
+    const user = renderSheet()
+    await openSheet(user)
+
+    // The sheet reads top-down: the number-unit scopes belong to the console
+    // sections, and the workbench comes before the data dashboard everywhere
+    // (PRD ac-4 lists them in that order).
+    const groups = [
+      'Select console background',
+      'Workbench numbers',
+      'Dashboard numbers',
+    ].map((name) => screen.getByRole('radiogroup', { name }))
+
+    for (let index = 0; index < groups.length - 1; index += 1) {
+      expect(
+        groups[index].compareDocumentPosition(groups[index + 1]) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy()
     }
   })
 

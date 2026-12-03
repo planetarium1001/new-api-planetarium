@@ -24,7 +24,6 @@ import {
   buildModelDistribution,
   buildTrendSeries,
   buildUsageSparkline,
-  formatCompactHeadline,
   getCacheHitRate,
   getDefaultGranularity,
   getOverviewRangeDays,
@@ -244,43 +243,5 @@ describe('usage sparkline', () => {
     expect(values).toHaveLength(12)
     expect(values[1]).toBe(10)
     expect(values[11]).toBe(30)
-  })
-})
-
-describe('compact headline formatting', () => {
-  it('caps a token total at three significant digits for the donut centre', () => {
-    // `formatCompactNumber` would render the Chinese form as "8612.9万" (six
-    // glyphs) and overflow the 76px hole; the headline form keeps three
-    // significant digits while preserving the magnitude.
-    expect(formatCompactHeadline(86_129_000, 'zh-CN')).toBe('8610万')
-    expect(formatCompactHeadline(86_129_000, 'en-US')).toBe('86.1M')
-    expect(formatCompactHeadline(128_400, 'en-US')).toBe('128K')
-    expect(formatCompactHeadline(123_456_789, 'zh-TW')).toBe('1.23億')
-  })
-
-  it('keeps small totals readable instead of compressing them away', () => {
-    expect(formatCompactHeadline(42, 'en-US')).toBe('42')
-    expect(formatCompactHeadline(7_000, 'en-US')).toBe('7K')
-    expect(formatCompactHeadline(0, 'en-US')).toBe('0')
-  })
-
-  it('falls back to a dash for a non-finite total', () => {
-    expect(formatCompactHeadline(Number.NaN, 'en-US')).toBe('—')
-    expect(formatCompactHeadline(Number.POSITIVE_INFINITY, 'en-US')).toBe('—')
-  })
-
-  it('never grows past six glyphs for the magnitudes the centre can show', () => {
-    const values = [1, 999, 1_000, 9_999, 128_400, 7_000_000, 86_129_000]
-    for (const locale of ['en-US', 'zh-CN', 'zh-TW', 'ja-JP']) {
-      for (const value of values) {
-        const headline = formatCompactHeadline(value, locale)
-        // Six code points is the widest localised compact form the 76px hole
-        // can hold at 13px ("8610万", "1.23億", "86.1M").
-        expect(
-          headline.length,
-          `${locale} ${value} → ${headline}`
-        ).toBeLessThanOrEqual(6)
-      }
-    }
   })
 })

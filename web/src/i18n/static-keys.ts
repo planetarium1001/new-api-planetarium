@@ -981,4 +981,26 @@ export const STATIC_I18N_KEYS = [
   'about.legal.correspondingSource',
   'auth.brand.source',
   'profile.security.entry',
+  // Theme sheet "Number units" section (PRD ac-5). The four option labels live
+  // in a constants table and are rendered as `t(option.labelKey)`, so the
+  // literal scanner cannot see them. The section titles and descriptions are
+  // literals in `config-drawer.tsx` and are listed here with the rest so the
+  // whole section is registered in one place.
+  'Number units',
+  'Follow language',
+  'Chinese units',
+  'English units',
+  'Workbench numbers',
+  'Dashboard numbers',
+  'Choose how the workbench writes large numbers',
+  'Choose how the dashboard writes large numbers',
+  // Consumption-distribution metric labels (Token metric / dual metric).
+  'Token consumption',
+  'Amount & tokens',
+  // Dual-subject shape pills (PRD ac-12, 2026-12-03 revision). The two pill
+  // labels live in `CONSUMPTION_DISTRIBUTION_DUAL_BAR_OPTIONS` and render as
+  // `t(option.labelKey)`; the group name is a literal in the card head.
+  'Amount bars',
+  'Token bars',
+  'Bar shape',
 ] as const

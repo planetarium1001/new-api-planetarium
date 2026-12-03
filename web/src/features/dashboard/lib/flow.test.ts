@@ -282,11 +282,13 @@ describe('dashboard flow data', () => {
   test('builds user filter options with stable values', () => {
     const options = buildFlowFilterOptions(rows, 'quota')
 
+    // A quota chip is an amount, so it keeps the money notation of the node
+    // metric label: 150 raw units = $0.0003 at the default 500,000 units/USD.
     expect(
       options.users.map((user) => [user.value, user.label, user.valueLabel])
     ).toEqual([
-      ['user:1', 'alice', '150'],
-      ['user:2', 'bob', '70'],
+      ['user:1', 'alice', '$0.0003'],
+      ['user:2', 'bob', '$0.0001'],
     ])
     expect(options.users[0].color).not.toBe(options.users[1].color)
   })
@@ -306,11 +308,11 @@ describe('dashboard flow data', () => {
     expect(
       result.filterOptions.nodes
         .filter((option) => option.kind === 'model')
-        .map((option) => [option.value, option.valueLabel])
+        .map((option) => [option.value, option.valueRaw])
     ).toEqual([
-      ['model:model-a', '100'],
-      ['model:model-b', '80'],
-      ['model:model-c', '10'],
+      ['model:model-a', 100],
+      ['model:model-b', 80],
+      ['model:model-c', 10],
     ])
   })
 
@@ -324,23 +326,23 @@ describe('dashboard flow data', () => {
     expect(
       nodeOptions
         .filter((option) => option.kind === 'node')
-        .map((option) => [option.value, option.valueLabel])
+        .map((option) => [option.value, option.valueRaw])
     ).toEqual([
-      ['node:node-a', '150'],
-      ['node:node-b', '70'],
+      ['node:node-a', 150],
+      ['node:node-b', 70],
     ])
     expect(
       nodeOptions
         .filter((option) => option.kind === 'token')
-        .map((option) => [option.value, option.valueLabel])
-    ).toEqual([['token:11', '150']])
+        .map((option) => [option.value, option.valueRaw])
+    ).toEqual([['token:11', 150]])
     expect(
       nodeOptions
         .filter((option) => option.kind === 'channel')
-        .map((option) => [option.value, option.valueLabel])
+        .map((option) => [option.value, option.valueRaw])
     ).toEqual([
-      ['channel:101', '100'],
-      ['channel:102', '50'],
+      ['channel:101', 100],
+      ['channel:102', 50],
     ])
   })
 
@@ -353,18 +355,18 @@ describe('dashboard flow data', () => {
     expect(
       result.filterOptions.nodes
         .filter((option) => option.kind === 'model')
-        .map((option) => [option.value, option.valueLabel])
+        .map((option) => [option.value, option.valueRaw])
     ).toEqual([
-      ['model:gpt-4.1', '150'],
-      ['model:claude-4-sonnet', '70'],
+      ['model:gpt-4.1', 150],
+      ['model:claude-4-sonnet', 70],
     ])
     expect(
       result.filterOptions.nodes
         .filter((option) => option.kind === 'channel')
-        .map((option) => [option.value, option.valueLabel])
+        .map((option) => [option.value, option.valueRaw])
     ).toEqual([
-      ['channel:101', '100'],
-      ['channel:102', '50'],
+      ['channel:101', 100],
+      ['channel:102', 50],
     ])
   })
 
@@ -379,15 +381,15 @@ describe('dashboard flow data', () => {
     expect(
       result.filterOptions.nodes
         .filter((option) => option.kind === 'model')
-        .map((option) => [option.value, option.valueLabel])
-    ).toEqual([['model:gpt-4.1', '100']])
+        .map((option) => [option.value, option.valueRaw])
+    ).toEqual([['model:gpt-4.1', 100]])
     expect(
       result.filterOptions.nodes
         .filter((option) => option.kind === 'channel')
-        .map((option) => [option.value, option.valueLabel])
+        .map((option) => [option.value, option.valueRaw])
     ).toEqual([
-      ['channel:101', '100'],
-      ['channel:102', '50'],
+      ['channel:101', 100],
+      ['channel:102', 50],
     ])
   })
 
@@ -794,5 +796,144 @@ describe('dashboard flow data', () => {
     expect(linkOpacity(highlightedLink)).toBe(0.86)
     expect(linkOpacity(dimmedLink)).toBe(0.08)
     expect(highlightedLink.zIndex > dimmedLink.zIndex).toBe(true)
+  })
+})
+
+describe('flow numbers follow the dashboard unit setting', () => {
+  const unitRows: FlowQuotaDataItem[] = [
+    {
+      user_id: 1,
+      username: 'alice',
+      node_name: 'node-a',
+      token_id: 11,
+      token_name: 'primary',
+      use_group: 'vip',
+      channel_id: 101,
+      channel_name: 'east',
+      model_name: 'gpt-4.1',
+      quota: 1_000_000,
+      token_used: 40_000,
+      count: 2,
+    },
+  ]
+
+  const zhUnits = {
+    enabled: true,
+    system: 'zh' as const,
+    locale: 'zh-CN',
+  }
+
+  test('writes the filter option labels with the page units', () => {
+    const result = buildDashboardFlowData(unitRows, 'tokens', {
+      role: 'root',
+      numberUnits: zhUnits,
+    })
+
+    expect(result.filterOptions.users.map((user) => user.valueLabel)).toEqual([
+      '4万',
+    ])
+    expect(
+      result.filterOptions.nodes
+        .filter((node) => node.kind === 'model')
+        .map((node) => node.valueLabel)
+    ).toEqual(['4万'])
+  })
+
+  test('keeps the quota filter chips on the money notation', () => {
+    const result = buildDashboardFlowData(unitRows, 'quota', {
+      role: 'root',
+      numberUnits: zhUnits,
+    })
+    const labels = [
+      ...result.filterOptions.users.map((user) => user.valueLabel),
+      ...result.filterOptions.nodes
+        .filter((node) => node.kind === 'model')
+        .map((node) => node.valueLabel),
+    ]
+
+    // 1,000,000 raw quota units = $2 at the default 500,000 units/USD: money
+    // must never take the 万 unit the quantity setting injects.
+    expect(labels).toEqual(['$2', '$2'])
+  })
+
+  test('keeps the full grouped number without a unit setting', () => {
+    const result = buildDashboardFlowData(unitRows, 'tokens', {
+      role: 'root',
+    })
+
+    expect(result.filterOptions.users.map((user) => user.valueLabel)).toEqual([
+      '40,000',
+    ])
+  })
+
+  test('writes the same numbers in the English unit system when the scope is on', () => {
+    const result = buildDashboardFlowData(unitRows, 'tokens', {
+      role: 'root',
+      numberUnits: { enabled: true, system: 'en', locale: 'en' },
+    })
+
+    expect(result.filterOptions.users.map((user) => user.valueLabel)).toEqual([
+      '40K',
+    ])
+  })
+
+  test('keeps the plain grouped number while the scope is switched off', () => {
+    const result = buildDashboardFlowData(unitRows, 'tokens', {
+      role: 'root',
+      numberUnits: { enabled: false, system: 'zh', locale: 'zh-CN' },
+    })
+
+    expect(result.filterOptions.users.map((user) => user.valueLabel)).toEqual([
+      '40,000',
+    ])
+  })
+
+  test('formats the count tooltip rows with the injected formatter', () => {
+    const flow = buildDashboardFlowData(unitRows, 'quota', { role: 'root' })
+    const spec = buildFlowSankeySpec(
+      flow.flow,
+      'Flow',
+      undefined,
+      undefined,
+      undefined,
+      (value) => `${value} qty`
+    )
+    const link = spec.data[0].values[0].links[0]
+    const rows = spec.tooltip.mark.content
+      .filter((row: Record<string, unknown>) =>
+        typeof row.visible === 'function' ? row.visible({ datum: link }) : true
+      )
+      .map((row: Record<string, unknown>) => [
+        row.key,
+        typeof row.value === 'function'
+          ? row.value({ datum: link })
+          : row.value,
+      ])
+
+    expect(rows).toEqual([
+      ['Quota', '1,000,000'],
+      ['Tokens', '40000 qty'],
+      ['Requests', '2 qty'],
+      ['Share', '100.0%'],
+    ])
+  })
+
+  test('leaves the quota tooltip row on the injected money formatter', () => {
+    const flow = buildDashboardFlowData(unitRows, 'quota', { role: 'root' })
+    const spec = buildFlowSankeySpec(
+      flow.flow,
+      'Flow',
+      () => '$2.00',
+      undefined,
+      undefined,
+      (value) => `${value} units`
+    )
+    const link = spec.data[0].values[0].links[0]
+    const rows = spec.tooltip.mark.content.map(
+      (row: Record<string, unknown>) =>
+        typeof row.value === 'function' ? row.value({ datum: link }) : row.value
+    )
+
+    expect(rows).toEqual(['$2.00', '40000 units', '2 units', '100.0%'])
   })
 })

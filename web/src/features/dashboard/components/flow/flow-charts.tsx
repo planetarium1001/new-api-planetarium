@@ -85,6 +85,7 @@ import type {
   FlowOverflowMode,
   FlowRole,
 } from '@/features/dashboard/types'
+import { useNumberUnits } from '@/hooks'
 import { formatQuota } from '@/lib/format'
 import { ROLE } from '@/lib/roles'
 import { requireServerSuccess } from '@/lib/server-error-message'
@@ -249,12 +250,6 @@ function toggleSelectedNodeFilter(
     : [...filters, filter]
 }
 
-function formatFlowMetricNumber(value: number): string {
-  return Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(
-    value
-  )
-}
-
 export function FlowCharts(props: FlowChartsProps) {
   const { t } = useTranslation()
   const { resolvedTheme, themeReady } = useChartTheme()
@@ -262,6 +257,9 @@ export function FlowCharts(props: FlowChartsProps) {
   // Sankey has no series legend of its own (VChart's is off), so the palette is
   // the only colour source it needs to be themed.
   const palette = useChartPalette()
+  // The flow page is part of the dashboard scope: its node/link numbers follow
+  // the dashboard number units, and money stays on `formatQuota`.
+  const numberUnits = useNumberUnits('dashboard')
   const textColor = useThemeColor('--foreground')
   const chartInstanceRef = useRef<IVChart | null>(null)
   const user = useAuthStore((state) => state.auth.user)
@@ -367,6 +365,7 @@ export function FlowCharts(props: FlowChartsProps) {
         maskSensitive,
         deletedTokenLabel: (tokenId) => t('Deleted ({{id}})', { id: tokenId }),
         otherNodeLabel: (kind) => t(FLOW_OTHER_NODE_LABEL_KEYS[kind]),
+        numberUnits,
       }),
     [
       flowRole,
@@ -382,6 +381,7 @@ export function FlowCharts(props: FlowChartsProps) {
       topNodeLimit,
       visibleStages,
       maskSensitive,
+      numberUnits,
       t,
     ]
   )
@@ -405,8 +405,10 @@ export function FlowCharts(props: FlowChartsProps) {
   const metricLabel = t(FLOW_METRIC_LABEL_KEYS[metric])
   const formatNodeMetricValue = useCallback(
     (value: number) =>
-      metric === 'quota' ? formatQuota(value) : formatFlowMetricNumber(value),
-    [metric]
+      metric === 'quota'
+        ? formatQuota(value)
+        : numberUnits.formatQuantity(value),
+    [metric, numberUnits]
   )
   // Explicit filters (the chips/dropdown control) narrow the rows that feed the
   // chart. They are intentionally independent from the click-to-highlight state
@@ -475,9 +477,10 @@ export function FlowCharts(props: FlowChartsProps) {
           requests: t('Requests'),
           share: t('Share'),
         },
-        textColor
+        textColor,
+        numberUnits.formatQuantity
       ),
-    [chartTitle, flowData.flow, t, textColor]
+    [chartTitle, flowData.flow, t, textColor, numberUnits]
   )
   const chartTheme = resolvedTheme === 'dark' ? 'dark' : 'light'
   const chartKey = [

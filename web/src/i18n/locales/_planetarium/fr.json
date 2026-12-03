@@ -142,6 +142,19 @@
     "theme.family.terracotta": "Terracotta",
     "theme.family.terracotta.description": "Papier chaud et encre d'argile, une palette terracotta.",
     "theme.flavor.terracotta-day": "Terracotta jour",
-    "theme.flavor.terracotta-night": "Terracotta nuit"
+    "theme.flavor.terracotta-night": "Terracotta nuit",
+    "Number units": "Unités numériques",
+    "Follow language": "Suivre la langue",
+    "Chinese units": "Unités chinoises",
+    "English units": "Unités anglaises",
+    "Workbench numbers": "Nombres de l'espace de travail",
+    "Dashboard numbers": "Nombres du tableau de bord",
+    "Choose how the workbench writes large numbers": "Comment l'espace de travail écrit les grands nombres",
+    "Choose how the dashboard writes large numbers": "Comment le tableau de bord écrit les grands nombres",
+    "Token consumption": "Consommation de jetons",
+    "Amount & tokens": "Montant et jetons",
+    "Amount bars": "Montant en barres",
+    "Token bars": "Jetons en barres",
+    "Bar shape": "Forme des barres"
   }
 }

@@ -40,13 +40,13 @@ import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useStatus } from '@/hooks/use-status'
 
+import { selectStandardEndpoints } from '../lib/endpoint-tabs'
 import {
   buildRateLimits,
   buildSupportedParameters,
   formatRateLimit,
   type SupportedParameter,
 } from '../lib/mock-stats'
-import { replaceModelInPath } from '../lib/model-helpers'
 import type { PricingModel } from '../types'
 
 // ---------------------------------------------------------------------------
@@ -434,6 +434,8 @@ function buildSample(
     return buildEmbeddingSample(lang, ctx)
   }
   if (endpointType === 'image-generation') return buildImageSample(lang, ctx)
+  // Only the OpenAI family reaches this fallback: `selectStandardEndpoints`
+  // keeps unknown or dirty endpoint keys out before a sample is built.
   return buildChatSample(lang, ctx)
 }
 
@@ -461,19 +463,15 @@ function CodeSamplesSection(props: {
     return 'https://api.example.com'
   }, [status])
 
-  const endpoints = useMemo(() => {
-    const types = props.model.supported_endpoint_types || []
-    return types
-      .map((type) => {
-        const info = props.endpointMap[type] || {}
-        let path = info.path || ''
-        if (path && path.includes('{model}')) {
-          path = replaceModelInPath(path, props.model.model_name || '')
-        }
-        return { type, path, method: info.method || 'POST' }
-      })
-      .filter((e) => Boolean(e.path))
-  }, [props.model, props.endpointMap])
+  const endpoints = useMemo(
+    () =>
+      selectStandardEndpoints(
+        props.model.supported_endpoint_types,
+        props.endpointMap,
+        props.model.model_name
+      ),
+    [props.model, props.endpointMap]
+  )
 
   const [endpointType, setEndpointType] = useState<string>(
     endpoints[0]?.type ?? ''
@@ -510,7 +508,7 @@ function CodeSamplesSection(props: {
                   value={ep.type}
                   className='h-7 px-2.5 text-xs'
                 >
-                  {ep.type}
+                  {ep.label}
                 </TabsTrigger>
               ))}
             </TabsList>

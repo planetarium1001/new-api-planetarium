@@ -142,6 +142,19 @@
     "theme.family.terracotta": "Терракота",
     "theme.family.terracotta.description": "Тёплая бумага и глиняные чернила, палитра терракоты.",
     "theme.flavor.terracotta-day": "Терракота · день",
-    "theme.flavor.terracotta-night": "Терракота · ночь"
+    "theme.flavor.terracotta-night": "Терракота · ночь",
+    "Number units": "Единицы чисел",
+    "Follow language": "Следовать языку",
+    "Chinese units": "Китайские единицы",
+    "English units": "Английские единицы",
+    "Workbench numbers": "Числа рабочего места",
+    "Dashboard numbers": "Числа панели управления",
+    "Choose how the workbench writes large numbers": "Как рабочее место записывает большие числа",
+    "Choose how the dashboard writes large numbers": "Как панель управления записывает большие числа",
+    "Token consumption": "Потребление токенов",
+    "Amount & tokens": "Сумма и токены",
+    "Amount bars": "Сумма столбцами",
+    "Token bars": "Токены столбцами",
+    "Bar shape": "Форма столбцов"
   }
 }

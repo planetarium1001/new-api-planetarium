@@ -31,16 +31,28 @@ For commercial licensing, please contact support@quantumnous.com
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest'
 
 import type { QuotaDataItem } from '@/features/dashboard/types'
 import { CHART_PALETTE_FALLBACK } from '@/lib/colors'
+import { formatQuota } from '@/lib/format'
 
 import { TrendPanel } from '../trend-panel'
 import {
   makeUsageRows,
+  registerChineseTestLanguages,
   renderWithOverviewProviders,
   resetOverviewTestState,
+  setWorkbenchNumberUnits,
+  switchTestLanguage,
 } from './test-utils'
 
 const chart = vi.hoisted(() =>
@@ -134,9 +146,108 @@ function legendChip(name: string): HTMLElement {
   )
 }
 
+beforeAll(() => {
+  registerChineseTestLanguages()
+})
+
 beforeEach(() => {
   resetOverviewTestState()
   chart.mockClear()
+})
+
+afterEach(async () => {
+  await switchTestLanguage('en')
+})
+
+describe('usage trend number units', () => {
+  /** One combined token series: 28,000 tokens over a single hourly bucket. */
+  function tokenRows(): QuotaDataItem[] {
+    const now = Math.floor(Date.now() / 1000)
+    return [
+      {
+        created_at: now - 3600,
+        model_name: GPT,
+        count: 10,
+        quota: 100,
+        token_used: 28_000,
+        cache_read_tokens: 0,
+        cache_creation_tokens: 0,
+      },
+    ]
+  }
+
+  /** One combined quota series with no token counters, so quota is measured. */
+  function quotaRows(): QuotaDataItem[] {
+    const now = Math.floor(Date.now() / 1000)
+    return [
+      {
+        created_at: now - 3600,
+        model_name: GPT,
+        count: 10,
+        quota: 500_000,
+        token_used: 0,
+        cache_read_tokens: 0,
+        cache_creation_tokens: 0,
+      },
+    ]
+  }
+
+  async function renderTotals(items: QuotaDataItem[]) {
+    await renderWithOverviewProviders(
+      <TrendPanel
+        items={items}
+        loading={false}
+        error={false}
+        onRetry={noop}
+        granularity='hour'
+        onGranularityChange={noop}
+        breakdown='total'
+        onBreakdownChange={noop}
+      />
+    )
+    return specWhere((candidate) => Array.isArray(candidate.axes))
+  }
+
+  /** The left-axis tick label for one datum value. */
+  function axisLabel(spec: Record<string, unknown>, value: number): string {
+    const axes = spec.axes as {
+      label: { formatMethod: (input: string) => string }
+    }[]
+    return axes[0].label.formatMethod(String(value))
+  }
+
+  it('writes the token total and axis in English units while the interface speaks English', async () => {
+    const spec = await renderTotals(tokenRows())
+
+    expect(screen.getByText(/Total tokens: 28K/)).toBeVisible()
+    expect(axisLabel(spec, 28_000)).toBe('28K')
+  })
+
+  it('follows a Chinese interface with 万 units in the total and the axis', async () => {
+    await switchTestLanguage('zhCN')
+    const spec = await renderTotals(tokenRows())
+
+    expect(screen.getByText(/Total tokens: 2.8万/)).toBeVisible()
+    expect(axisLabel(spec, 28_000)).toBe('2.8万')
+  })
+
+  it('writes the full number with thousands separators when units are off', async () => {
+    setWorkbenchNumberUnits('off')
+    const spec = await renderTotals(tokenRows())
+
+    expect(screen.getByText(/Total tokens: 28,000/)).toBeVisible()
+    expect(axisLabel(spec, 28_000)).toBe('28,000')
+  })
+
+  it('keeps a quota trend on formatQuota when the interface units are Chinese', async () => {
+    setWorkbenchNumberUnits('zh')
+    const spec = await renderTotals(quotaRows())
+
+    expect(screen.getByText(/Total quota:/)).toHaveTextContent(
+      `Total quota: ${formatQuota(500_000)}`
+    )
+    expect(axisLabel(spec, 500_000)).toBe(formatQuota(500_000))
+  })
 })
 
 describe('usage trend chart type switch', () => {

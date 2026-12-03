@@ -20,6 +20,7 @@ import { DomTooltipHandler } from '@visactor/vchart'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import type { FlowQuotaDataItem } from '@/features/dashboard/types'
+import { formatQuantity } from '@/lib/quantity-units'
 
 import { buildDashboardFlowData, buildFlowSankeySpec } from '../flow'
 
@@ -86,5 +87,58 @@ describe('flow sankey tooltip', () => {
 
     expect(root.querySelector('b')).toBeNull()
     expect(root.textContent).toContain(markupName)
+  })
+})
+
+describe('flow sankey tooltip number units', () => {
+  test('writes the token and request rows in the dashboard unit system', () => {
+    const flow = buildDashboardFlowData(
+      [{ ...row, token_used: 40_000, count: 2 }],
+      'quota',
+      { role: 'root' }
+    )
+    const spec = buildFlowSankeySpec(
+      flow.flow,
+      'Flow',
+      undefined,
+      undefined,
+      undefined,
+      (value) => formatQuantity(value, { locale: 'zh-CN', system: 'zh' })
+    )
+    const link = spec.data[0].values[0].links[0]
+    const rows = spec.tooltip.mark.content
+      .filter((item: Record<string, unknown>) =>
+        typeof item.visible === 'function'
+          ? item.visible({ datum: link })
+          : true
+      )
+      .map((item: Record<string, unknown>) => [
+        item.key,
+        typeof item.value === 'function'
+          ? item.value({ datum: link })
+          : item.value,
+      ])
+
+    expect(rows).toEqual([
+      ['Quota', '100'],
+      ['Tokens', '4万'],
+      ['Requests', '2'],
+      ['Share', '100.0%'],
+    ])
+  })
+
+  test('falls back to the plain grouped count when the scope is off', () => {
+    const flow = buildDashboardFlowData(
+      [{ ...row, token_used: 40_000 }],
+      'quota',
+      { role: 'root' }
+    )
+    const spec = buildFlowSankeySpec(flow.flow, 'Flow')
+    const link = spec.data[0].values[0].links[0]
+    const tokenRow = spec.tooltip.mark.content.find(
+      (item: Record<string, unknown>) => item.key === 'Tokens'
+    )
+
+    expect(tokenRow.value({ datum: link })).toBe('40,000')
   })
 })

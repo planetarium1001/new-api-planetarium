@@ -53,12 +53,12 @@ import type { BundledLanguage } from 'shiki'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
-import { copyToClipboard as copyToClipboardUtil } from '@/lib/copy-to-clipboard'
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { copyToClipboard as copyToClipboardUtil } from '@/lib/copy-to-clipboard'
 import { cn } from '@/lib/utils'
 
 type CodeBlockProps = HTMLAttributes<HTMLDivElement> & {

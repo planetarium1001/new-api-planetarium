@@ -382,22 +382,3 @@ export function buildUsageSparkline(
 
   return buckets
 }
-
-/**
- * Headline compact number for a fixed-size slot (the distribution donut centre).
- *
- * `formatCompactNumber` keeps one decimal of the compact mantissa, which for
- * Chinese yields five significant digits ("8612.9万") and overflows the 76px
- * inner hole. Three significant digits cap every locale at six glyphs
- * ("8610万", "86.1M", "1.23亿") while keeping the magnitude faithful.
- */
-export function formatCompactHeadline(
-  value: number,
-  locale?: Intl.LocalesArgument
-): string {
-  if (!Number.isFinite(value)) return '—'
-  return Intl.NumberFormat(locale, {
-    notation: 'compact',
-    maximumSignificantDigits: 3,
-  }).format(value)
-}

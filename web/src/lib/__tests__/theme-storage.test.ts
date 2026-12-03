@@ -19,6 +19,10 @@ For commercial licensing, please contact support@quantumnous.com
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import {
+  DEFAULT_THEME_CUSTOMIZATION,
+  NUMBER_UNITS_VALUES,
+} from '../theme-customization'
+import {
   buildThemeCookie,
   normalizeThemePreference,
   parseThemePreference,
@@ -27,6 +31,7 @@ import {
   readStoredThemeMode,
   readThemeCookiePreference,
   readThemeMirror,
+  readThemePreference,
   resolveThemePreference,
   serializeThemePreference,
   THEME_COOKIE_MAX_AGE_SECONDS,
@@ -34,6 +39,7 @@ import {
   THEME_STORAGE_KEYS,
   writeThemeCookie,
   writeThemeMirror,
+  writeThemePreference,
   type ThemePreference,
 } from '../theme-storage'
 
@@ -333,6 +339,52 @@ describe('persistence helpers', () => {
     // turning motion on silently rewrite the card opacity (and vice versa).
     expect(THEME_STORAGE_KEYS.motion).toBe('newapi:theme:v1:card-motion')
     expect(THEME_STORAGE_KEYS.motion).not.toBe(THEME_STORAGE_KEYS.cardSurface)
+  })
+
+  it('exposes one number-units key per scope', () => {
+    // PRD ac-4: the workbench and the dashboard are configured separately, so a
+    // shared key would make one switch silently rewrite the other page.
+    expect(THEME_STORAGE_KEYS.numberUnitsWorkbench).toBe(
+      'newapi:theme:v1:number-units-workbench'
+    )
+    expect(THEME_STORAGE_KEYS.numberUnitsDashboard).toBe(
+      'newapi:theme:v1:number-units-dashboard'
+    )
+    expect(THEME_STORAGE_KEYS.numberUnitsWorkbench).not.toBe(
+      THEME_STORAGE_KEYS.numberUnitsDashboard
+    )
+  })
+
+  it('reads a stored number-units preference and falls back for an unknown value', () => {
+    localStorage.setItem(THEME_STORAGE_KEYS.numberUnitsDashboard, 'zh')
+    expect(
+      readThemePreference(
+        THEME_STORAGE_KEYS.numberUnitsDashboard,
+        NUMBER_UNITS_VALUES,
+        DEFAULT_THEME_CUSTOMIZATION.numberUnitsDashboard
+      )
+    ).toBe('zh')
+
+    localStorage.setItem(THEME_STORAGE_KEYS.numberUnitsDashboard, 'kilo')
+    expect(
+      readThemePreference(
+        THEME_STORAGE_KEYS.numberUnitsDashboard,
+        NUMBER_UNITS_VALUES,
+        DEFAULT_THEME_CUSTOMIZATION.numberUnitsDashboard
+      )
+    ).toBe('off')
+  })
+
+  it('drops a number-units key when it is written back to "no preference"', () => {
+    writeThemePreference(THEME_STORAGE_KEYS.numberUnitsWorkbench, 'zh')
+    expect(localStorage.getItem(THEME_STORAGE_KEYS.numberUnitsWorkbench)).toBe(
+      'zh'
+    )
+
+    writeThemePreference(THEME_STORAGE_KEYS.numberUnitsWorkbench, null)
+    expect(
+      localStorage.getItem(THEME_STORAGE_KEYS.numberUnitsWorkbench)
+    ).toBeNull()
   })
 
   it('exposes the legacy v1 preset and mode keys', () => {

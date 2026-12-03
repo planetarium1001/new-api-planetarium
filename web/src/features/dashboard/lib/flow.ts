@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import type {
+  ChartNumberUnits,
   DashboardFlowGraph,
   DashboardFlowLink,
   DashboardFlowNode,
@@ -33,6 +34,8 @@ import type {
   ProcessedFlowData,
   VChartSpec,
 } from '@/features/dashboard/types'
+import { formatQuota } from '@/lib/format'
+import { formatQuantity, type QuantityUnitSystem } from '@/lib/quantity-units'
 
 import { withAlpha } from './chart-tokens'
 import { getDashboardChartColors } from './charts'
@@ -846,10 +849,52 @@ function formatNumber(value: number): string {
   )
 }
 
+/**
+ * Flow build options plus the page's quantity-unit setting.
+ *
+ * `numberUnits` is the resolved `useNumberUnits('dashboard')` value; the count
+ * and token chips of the flow page write their metric values through it, so the
+ * numbers of this page follow the dashboard scope and never the workbench one.
+ * Money is not a quantity and keeps its own notation (see
+ * `makeFlowFilterValueFormatter`).
+ */
+type FlowBuildOptionsWithUnits = FlowBuildOptions & {
+  numberUnits?: ChartNumberUnits
+}
+
+/** Format a flow quantity in the injected page unit system. */
+function makeFlowQuantityFormatter(
+  numberUnits?: ChartNumberUnits
+): (value: number) => string {
+  if (!numberUnits) return formatNumber
+  const system: QuantityUnitSystem = numberUnits.enabled
+    ? numberUnits.system
+    : 'off'
+  return (value: number) =>
+    formatQuantity(value, { locale: numberUnits.locale, system })
+}
+
+/**
+ * Formatter of a filter chip value, dispatched by the selected flow metric.
+ *
+ * `quota` is an amount: it keeps the money notation of the node metric label
+ * (`formatQuota`) and must never take the 万/K quantity units, whatever this
+ * page's number-unit setting is. `tokens` and `requests` are quantities and
+ * follow the injected unit system.
+ */
+function makeFlowFilterValueFormatter(
+  metric: FlowMetric,
+  numberUnits?: ChartNumberUnits
+): (value: number) => string {
+  if (metric === 'quota') return formatQuota
+  return makeFlowQuantityFormatter(numberUnits)
+}
+
 function buildUserFilterOptions(
   rows: FlowQuotaDataItem[],
   metric: FlowMetric = 'quota',
-  palette?: readonly string[]
+  palette?: readonly string[],
+  formatMetricValue: (value: number) => string = formatNumber
 ): FlowFilterOptions['users'] {
   const users = new Map<
     string,
@@ -882,7 +927,7 @@ function buildUserFilterOptions(
     .map(([value, user]) => ({
       value,
       label: user.label,
-      valueLabel: formatNumber(user.value),
+      valueLabel: formatMetricValue(user.value),
       valueRaw: user.value,
       color: user.color,
     }))
@@ -896,7 +941,8 @@ function buildNodeFilterOptions(
   visibleStages: FlowNodeKind[] | undefined,
   palette: readonly string[] | undefined,
   ctx: FlowPathContext,
-  selectedNodes?: readonly FlowNodeFilter[]
+  selectedNodes?: readonly FlowNodeFilter[],
+  formatMetricValue: (value: number) => string = formatNumber
 ): FlowFilterOptions['nodes'] {
   const stages = resolveVisibleStages(role, visibleStages)
   const stageOrder = new Map(stages.map((stage, index) => [stage, index]))
@@ -943,7 +989,7 @@ function buildNodeFilterOptions(
         kind: rank.node.kind,
         value: rank.node.id,
         label: rank.node.label,
-        valueLabel: formatNumber(rank.value),
+        valueLabel: formatMetricValue(rank.value),
         valueRaw: rank.value,
         color: colors.get(rank.node.id) ?? colorAt(0, palette),
       })
@@ -965,10 +1011,12 @@ export function buildFlowFilterOptions(
   palette?: readonly string[],
   role: FlowRole = DEFAULT_FLOW_ROLE,
   visibleStages?: FlowNodeKind[],
-  selectedNodes?: readonly FlowNodeFilter[]
+  selectedNodes?: readonly FlowNodeFilter[],
+  numberUnits?: ChartNumberUnits
 ): FlowFilterOptions {
+  const formatMetricValue = makeFlowFilterValueFormatter(metric, numberUnits)
   return {
-    users: buildUserFilterOptions(rows, metric, palette),
+    users: buildUserFilterOptions(rows, metric, palette, formatMetricValue),
     nodes: buildNodeFilterOptions(
       rows,
       metric,
@@ -976,7 +1024,8 @@ export function buildFlowFilterOptions(
       visibleStages,
       palette,
       EMPTY_FLOW_PATH_CONTEXT,
-      selectedNodes
+      selectedNodes,
+      formatMetricValue
     ),
   }
 }
@@ -984,10 +1033,14 @@ export function buildFlowFilterOptions(
 export function buildDashboardFlowData(
   rows: FlowQuotaDataItem[],
   metric: FlowMetric = 'quota',
-  options: FlowBuildOptions = {}
+  options: FlowBuildOptionsWithUnits = {}
 ): ProcessedFlowData {
   const role = options.role ?? DEFAULT_FLOW_ROLE
   const palette = options.colorPalette
+  const formatMetricValue = makeFlowFilterValueFormatter(
+    metric,
+    options.numberUnits
+  )
   const ctx = {
     deletedTokenLabel: options.deletedTokenLabel,
   }
@@ -1019,7 +1072,7 @@ export function buildDashboardFlowData(
       }
     ),
     filterOptions: {
-      users: buildUserFilterOptions(rows, metric, palette),
+      users: buildUserFilterOptions(rows, metric, palette, formatMetricValue),
       nodes: buildNodeFilterOptions(
         userFilteredRows,
         metric,
@@ -1027,7 +1080,8 @@ export function buildDashboardFlowData(
         options.visibleStages,
         palette,
         ctx,
-        options.selectedNodes
+        options.selectedNodes,
+        formatMetricValue
       ),
     },
   }
@@ -1093,12 +1147,13 @@ export function flowNodeFilterFromSankeyDatum(
 
 function tooltipMetricLines(
   valueFormatter: (value: number) => string,
-  labels: FlowSankeyLabels
+  labels: FlowSankeyLabels,
+  countFormatter: (value: number) => string
 ) {
   const metricValue = (datum: Record<string, unknown>, key: string) =>
     numberValue(sankeyDatumValue(datum, key))
   const formattedNumber = (datum: Record<string, unknown>, key: string) =>
-    formatNumber(metricValue(datum, key))
+    countFormatter(metricValue(datum, key))
   const hasMetric = (datum: Record<string, unknown>, key: string) =>
     metricValue(datum, key) > 0
 
@@ -1134,7 +1189,10 @@ export function buildFlowSankeySpec(
   labels: FlowSankeyLabels = DEFAULT_FLOW_SANKEY_LABELS,
   // The app theme's text color, so labels and the active node outline match
   // the surrounding UI in every light/dark mode and theme preset.
-  textColor?: string
+  textColor?: string,
+  // Formats the two count metrics (tokens / requests); money keeps
+  // `valueFormatter`, so a page unit setting never rewrites an amount.
+  countFormatter: (value: number) => string = formatNumber
 ): VChartSpec {
   // Everything the Sankey outlines or labels is painted in the surrounding UI's
   // text colour, so the graph stays inside the active flavor instead of using a
@@ -1352,7 +1410,7 @@ export function buildFlowSankeySpec(
             return `${sankeyDatumValue(datum, 'name') ?? sankeyDatumValue(datum, 'rawLabel') ?? ''}`
           },
         },
-        content: tooltipMetricLines(valueFormatter, labels),
+        content: tooltipMetricLines(valueFormatter, labels, countFormatter),
       },
     },
     background: { fill: 'transparent' },
