@@ -96,12 +96,12 @@ describe('overview daily-state structure', () => {
       'rounded-lg',
       'p-[3px]'
     )
-    const today = within(rangeSwitch).getByRole('button', { name: 'Today' })
-    expect(today).toHaveAttribute('aria-pressed', 'true')
-    expect(today).toHaveAttribute('data-segmented-active', 'true')
-    expect(today.className).toContain('bg-surface-1')
-    expect(today.querySelector('[class*="bg-primary"]')).toBeNull()
-    expect(today.querySelector('[class*="h-[1.5px]"]')).toBeNull()
+    const oneDay = within(rangeSwitch).getByRole('button', { name: '1 Day' })
+    expect(oneDay).toHaveAttribute('aria-pressed', 'true')
+    expect(oneDay).toHaveAttribute('data-segmented-active', 'true')
+    expect(oneDay.className).toContain('bg-surface-1')
+    expect(oneDay.querySelector('[class*="bg-primary"]')).toBeNull()
+    expect(oneDay.querySelector('[class*="h-[1.5px]"]')).toBeNull()
 
     expect(within(header).getByRole('status')).toHaveTextContent(
       'Service operational'
@@ -268,6 +268,37 @@ describe('overview daily-state structure', () => {
 
     // Established accounts never see the first-run block.
     expect(screen.queryByText('Get started')).not.toBeInTheDocument()
+  })
+
+  it('offers the one-year range and marks the pressed span', async () => {
+    const user = userEvent.setup()
+    mockOverviewApi({
+      usage: makeUsageRows(),
+      recentLogs: [makeUsageLog()],
+      apiKeys: [{ id: 1, name: 'App key', key: 'masked', status: 1 }],
+    })
+
+    await renderWithOverviewProviders(<OverviewDashboard />)
+    await screen.findByRole('heading', { name: 'Usage trend' })
+
+    // The workbench offers the same four unified spans as every other picker
+    // (PRD ac-3), in ascending order.
+    const rangeSwitch = screen.getByRole('group', { name: 'Time range' })
+    expect(
+      within(rangeSwitch)
+        .getAllByRole('button')
+        .map((button) => button.textContent)
+    ).toEqual(['1 Day', '7 Days', '30 Days', '1 Year'])
+
+    const oneYear = within(rangeSwitch).getByRole('button', { name: '1 Year' })
+    expect(oneYear).toHaveAttribute('aria-pressed', 'false')
+
+    await user.click(oneYear)
+
+    expect(oneYear).toHaveAttribute('aria-pressed', 'true')
+    expect(
+      within(rangeSwitch).getByRole('button', { name: '1 Day' })
+    ).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('keeps every card on the opaque surface stack without card glow or blur', async () => {

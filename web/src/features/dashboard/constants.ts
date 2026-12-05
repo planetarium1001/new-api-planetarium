@@ -41,7 +41,7 @@ export const DEFAULT_DASHBOARD_CHART_PREFERENCES: DashboardChartPreferences = {
 export const TIME_RANGE_BY_GRANULARITY = {
   hour: 1,
   day: 7,
-  week: 29,
+  week: 30,
 } as const
 
 export const TIME_GRANULARITY_OPTIONS = [
@@ -50,11 +50,24 @@ export const TIME_GRANULARITY_OPTIONS = [
   { label: 'Week', value: 'week' },
 ] as const
 
+/**
+ * The four quick ranges every dashboard range picker offers (PRD ac-3).
+ *
+ * One day, one week, one month and one year: the workbench switch, the
+ * model/flow filter dialog and the model-analytics defaults all read this list,
+ * so the granularity choice stays the same everywhere. The old 14/29-day
+ * presets are gone: neither matched the day span implied by a granularity
+ * (`week` now reads 30 days), and 29 days is not the month readers expect.
+ *
+ * The one-year span is the longest the log endpoints accept by default; a site
+ * may lower that cap via `log_max_range_days`, and every picker clamps to it
+ * with `clampRangeDays` before querying.
+ */
 export const TIME_RANGE_PRESETS = [
   { label: '1 Day', days: 1 },
   { label: '7 Days', days: 7 },
-  { label: '14 Days', days: 14 },
-  { label: '29 Days', days: 29 },
+  { label: '30 Days', days: 30 },
+  { label: '1 Year', days: 365 },
 ] as const
 
 /**

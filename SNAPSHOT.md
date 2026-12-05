@@ -1,14 +1,14 @@
-# 源码快照：Planetarium 星枢 0.1.0-rc.6
+# 源码快照：Planetarium 星枢 0.1.0-rc.7
 
 > 本仓是**公开发布源码快照**（AGPL-3.0 Corresponding Source），不是开发仓：本仓历史只有一次
 > 覆盖提交，其 parent 为上游 new-api 基线提交，tree 即本快照；完整开发历史不在本仓。
 
 | 字段 | 值 |
 | --- | --- |
-| 版本 tag | `planetarium/v0.1.0-rc.6` |
-| 运行版本串 | `v0.1.0-rc.6+up.080997b` |
+| 版本 tag | `planetarium/v0.1.0-rc.7` |
+| 运行版本串 | `v0.1.0-rc.7+up.080997b` |
 | 上游基线 | `080997bf237508908ceac2f95b4721daa5c06b4e`（见 `PLANETARIUM_UPSTREAM_BASE`） |
-| 构建日期 | 2026-12-03T19:30:53Z |
+| 构建日期 | 2026-12-05T06:27:56Z |
 | 许可 | AGPL-3.0-only；`LICENSE` / `NOTICE` / `THIRD-PARTY-LICENSES.md` / `TRADEMARK.md`；修改记录见 `CHANGELOG.md`（AGPLv3 §5(a)） |
 
 上游项目：<https://github.com/QuantumNous/new-api>。上游 NOTICE 与 §7 附加条款逐字保留在 `NOTICE`。

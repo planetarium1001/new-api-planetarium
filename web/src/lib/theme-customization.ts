@@ -211,7 +211,13 @@ export type ThemeFamilyDefinition = {
   labelKey: string
   /** i18n key for the one-line family description. */
   descriptionKey: string
-  /** Three-colour preview: canvas, accent, alternate accent. */
+  /**
+   * Three-colour family preview: `[light canvas, family signature accent,
+   * dark canvas]`.
+   *
+   * The signature is the accent both dark flavors share, so the picker reads as
+   * one family identity rather than one flavor's palette.
+   */
   swatches: readonly [string, string, string]
   lightFlavor: ThemeFlavor
   darkFlavor: ThemeFlavor
@@ -252,7 +258,8 @@ export const THEME_FAMILIES: readonly ThemeFamilyDefinition[] = [
     value: 'catppuccin',
     labelKey: 'theme.family.catppuccin',
     descriptionKey: 'theme.family.catppuccin.description',
-    swatches: ['#eff1f5', '#cba6f7', '#1e1e2e'],
+    // Latte's mantle canvas, the shared mauve accent, Mocha's crust canvas.
+    swatches: ['#e6e9ef', '#cba6f7', '#11111b'],
     lightFlavor: 'latte',
     darkFlavor: 'mocha',
   },
@@ -260,7 +267,8 @@ export const THEME_FAMILIES: readonly ThemeFamilyDefinition[] = [
     value: 'tokyonight',
     labelKey: 'theme.family.tokyonight',
     descriptionKey: 'theme.family.tokyonight.description',
-    swatches: ['#e1e2e7', '#bb9af7', '#1a1b26'],
+    // Day's bg canvas, the shared blue accent (Storm/Night), Night's bg canvas.
+    swatches: ['#e1e2e7', '#7aa2f7', '#1a1b26'],
     lightFlavor: 'day',
     darkFlavor: 'night',
   },
@@ -268,7 +276,10 @@ export const THEME_FAMILIES: readonly ThemeFamilyDefinition[] = [
     value: 'terracotta',
     labelKey: 'theme.family.terracotta',
     descriptionKey: 'theme.family.terracotta.description',
-    swatches: ['#efeeec', '#9c4f26', '#1b1a18'],
+    // Terracotta-day's canvas (the rc.7 layering pass deepened it from #efeeec
+    // so the card face can float 1.183:1 above it), the shared clay accent,
+    // Terracotta-night's canvas.
+    swatches: ['#eae6df', '#9c4f26', '#1b1a18'],
     lightFlavor: 'terracotta-day',
     darkFlavor: 'terracotta-night',
   },
@@ -295,56 +306,56 @@ export const THEME_FLAVORS: readonly ThemeFlavorDefinition[] = [
     family: 'catppuccin',
     mode: 'light',
     labelKey: 'theme.flavor.latte',
-    swatches: ['#eff1f5', '#8839ef', '#1e66f5'],
+    swatches: ['#e6e9ef', '#8839ef', '#1e66f5'],
   },
   {
     value: 'frappe',
     family: 'catppuccin',
     mode: 'dark',
     labelKey: 'theme.flavor.frappe',
-    swatches: ['#303446', '#ca9ee6', '#8caaee'],
+    swatches: ['#232634', '#ca9ee6', '#8caaee'],
   },
   {
     value: 'macchiato',
     family: 'catppuccin',
     mode: 'dark',
     labelKey: 'theme.flavor.macchiato',
-    swatches: ['#24273a', '#c6a0f6', '#8aadf4'],
+    swatches: ['#181926', '#c6a0f6', '#8aadf4'],
   },
   {
     value: 'mocha',
     family: 'catppuccin',
     mode: 'dark',
     labelKey: 'theme.flavor.mocha',
-    swatches: ['#1e1e2e', '#cba6f7', '#89b4fa'],
+    swatches: ['#11111b', '#cba6f7', '#89b4fa'],
   },
   {
     value: 'day',
     family: 'tokyonight',
     mode: 'light',
     labelKey: 'theme.flavor.day',
-    swatches: ['#e1e2e7', '#8a45e8', '#2e7de9'],
+    swatches: ['#e1e2e7', '#2e7de9', '#9854f1'],
   },
   {
     value: 'storm',
     family: 'tokyonight',
     mode: 'dark',
     labelKey: 'theme.flavor.storm',
-    swatches: ['#24283b', '#bb9af7', '#7aa2f7'],
+    swatches: ['#24283b', '#7aa2f7', '#bb9af7'],
   },
   {
     value: 'night',
     family: 'tokyonight',
     mode: 'dark',
     labelKey: 'theme.flavor.night',
-    swatches: ['#1a1b26', '#bb9af7', '#7aa2f7'],
+    swatches: ['#1a1b26', '#7aa2f7', '#bb9af7'],
   },
   {
     value: 'moon',
     family: 'tokyonight',
     mode: 'dark',
     labelKey: 'theme.flavor.moon',
-    swatches: ['#222436', '#c099ff', '#82aaff'],
+    swatches: ['#222436', '#82aaff', '#c099ff'],
   },
   {
     // Canvas swatch doubles as `<meta name="theme-color">`, so it must equal
@@ -353,7 +364,7 @@ export const THEME_FLAVORS: readonly ThemeFlavorDefinition[] = [
     family: 'terracotta',
     mode: 'light',
     labelKey: 'theme.flavor.terracotta-day',
-    swatches: ['#efeeec', '#9c4f26', '#6d4b8f'],
+    swatches: ['#eae6df', '#9c4f26', '#6d4b8f'],
   },
   {
     value: 'terracotta-night',

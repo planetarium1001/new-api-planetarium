@@ -775,7 +775,17 @@ For commercial licensing, please contact support@quantumnous.com
  * the same family's red/gold/teal accents (destructive/warning/info/success),
  * deepened or lightened to fit the flavor temperature — no hue the family does
  * not own. Values marked "hand-tuned" are derived by hand rather than copied
- * from a token, because the token itself misses one of the rules above. */
+ * from a token, because the token itself misses one of the rules above.
+ *
+ * ── Accent wash (gate contract 7) ─────────────────────────────────────────
+ * The eight Catppuccin / Tokyo Night flavors derive `--accent` as 20–26% of
+ * their own `--primary` mixed over their own card face, and keep
+ * `--accent-foreground` on the flavor's text ink. That pair paints the focused
+ * row of every dropdown / select / context-menu / menubar item
+ * (`focus:bg-accent focus:text-accent-foreground`) at 14px body size, so the mix
+ * percentage is picked per flavor to keep the ink ≥ 4.5:1 on the wash while the
+ * wash stays ≥ 6 ΔE76 away from `--secondary` — a hover must not read as the
+ * secondary button. `scripts/check-theme-flavors.mjs` measures both. */
 
 /* Planetarium · day — cream paper with rose ink (design §2: 6% title darkening) */
 html[data-theme-flavor='planetarium-day'] {
@@ -837,7 +847,10 @@ html[data-theme-flavor='planetarium-day'] {
   --surface-1: #ffffff;
   --surface-2: #fbf9f4;
   --surface-3: #f0ede7;
-  --hairline: #e8e3d8;
+  /* The hairline has to stay visible on both plates it outlines, and
+   * `border-hairline bg-surface-2` is the in-repo inset plate. At #e8e3d8 it was
+   * only 1.10:1 on `--surface-3` — the outline vanished on the sunken layer. */
+  --hairline: #e0dacb;
   --hairline-strong: #d8d1c2;
   --card-wash: #fbeef5;
   --on-rose: #ffffff;
@@ -846,6 +859,11 @@ html[data-theme-flavor='planetarium-day'] {
   --star-tint: #c23a7c;
   --star-opacity: 0.52;
   --glow-a: color-mix(in oklab, var(--primary) 16%, transparent);
+  /* Brand champagne gold, declared per flavor (rc.7 ac-12) so all twelve
+   * families state their own logo accent instead of leaning on the `:root`
+   * fallback: the Catppuccin/Tokyo Night pairs take their palette's gold, the
+   * Terracotta pair its clay gold, and Planetarium keeps the brand gold. */
+  --logo-accent: #a8844e;
 }
 
 /* Planetarium · night — deep space with rose light */
@@ -902,7 +920,9 @@ html[data-theme-flavor='planetarium-night'] {
   --surface-1: #121a29;
   --surface-2: #162033;
   --surface-3: #1a2439;
-  --hairline: #222d44;
+  /* Same rule as the day flavor: the line must clear both plates, and #222d44
+   * was only 1.13:1 on `--surface-3`. */
+  --hairline: #26314a;
   --hairline-strong: #33405c;
   --card-wash: #1e2436;
   --on-rose: #0b0f1a;
@@ -911,45 +931,58 @@ html[data-theme-flavor='planetarium-night'] {
   --star-tint: #f4a7c7;
   --star-opacity: 1;
   --glow-a: color-mix(in oklab, var(--primary) 18%, transparent);
+  /* Same brand gold as `:root`, written out so both Planetarium flavors declare
+   * their own accent (rc.7 ac-12). */
+  --logo-accent: #d4b98a;
 }
 
-/* Catppuccin Latte — background=base, card=surface0, border=surface1 */
+/* Catppuccin Latte — official steps: mantle canvas, base card, surface0/1/2 for
+ * the raised layers. The card is deliberately *lighter* than the canvas (base
+ * on mantle), so a panel reads as lifted paper instead of a hole punched into
+ * the page (rc.7 ac-9: card #ccd0da used to sit below background #eff1f5). */
 html[data-theme-flavor='latte'] {
   color-scheme: light;
-  --background: #eff1f5;
+  --background: #e6e9ef;
   --foreground: #4c4f69;
-  --card: #ccd0da;
+  --card: #eff1f5;
   --card-foreground: #4c4f69;
-  --popover: #e6e9ef;
+  --popover: #eff1f5;
   --popover-foreground: #4c4f69;
   --primary: #8839ef;
   --primary-foreground: #ffffff;
   --secondary: #ccd0da;
   --secondary-foreground: #4c4f69;
-  --muted: #e6e9ef;
-  --muted-foreground: #52566b;
-  --accent: color-mix(in oklab, #ea76cb 24%, #eff1f5);
+  --muted: #dce0e8;
+  /* The official subtext steps are below AA on the inset plates — subtext1
+   * #5c5f77 measures 4.05:1 on surface0 and 3.44:1 on surface1, and the hovered
+   * table header paints its captions on surface1. The muted ink therefore goes
+   * one step past the text ink (#4c4f69); at #484b60 it clears 4.5:1 on both. */
+  --muted-foreground: #484b60;
+  --accent: color-mix(in oklab, var(--primary) 24%, var(--card));
   --accent-foreground: #4c4f69;
   --destructive: #d20f39;
   --destructive-foreground: #ffffff;
-  --success: #40a02b;
+  /* The official green #40a02b and yellow #df8e1d measure 2.96 / 2.31:1 on the
+   * lifted base card, below the 3:1 status-pill minimum (PRD ac-10); both are
+   * the same hue one step deeper. */
+  --success: #2f7a20;
   --success-foreground: #ffffff;
-  --warning: #df8e1d;
-  --warning-foreground: #11111b;
-  --info: #04a5e5;
-  --info-foreground: #11111b;
+  --warning: #8a5f12;
+  --warning-foreground: #ffffff;
+  /* sky #04a5e5 is only 2.47:1 here; the palette's darkest cyan-teal clears 3:1. */
+  --info: #179299;
+  --info-foreground: #ffffff;
   --border: #bcc0cc;
   --input: #bcc0cc;
   --ring: #8839ef;
   --chart-1: #8839ef;
   --chart-2: #1e66f5;
-  /* 3–5 keep the Catppuccin teal/green/peach hues but one step deeper: the raw
-   * #179299 / #40a02b / #fe640b measure 2.43 / 2.17 / 1.93 against the grey
-   * card `#ccd0da` (surface0), i.e. below the 3:1 non-text minimum. */
+  /* 3–8 keep the Catppuccin teal/green/peach/pink hues but one step deeper: the
+   * raw #179299 / #40a02b / #fe640b measure 3.31 / 2.96 / 2.64 against the
+   * lifted card `#eff1f5`, below the 3:1 non-text minimum. */
   --chart-3: #0e7378;
   --chart-4: #2f7a20;
   --chart-5: #b5470a;
-  /* 6–8: pink, red and yellow, hand-tuned to the same card face. */
   --chart-6: #b32a86;
   --chart-7: #d20f39;
   --chart-8: #8a5f12;
@@ -960,28 +993,43 @@ html[data-theme-flavor='latte'] {
   --sidebar-foreground: #4c4f69;
   --sidebar-primary: #8839ef;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: color-mix(in oklab, #8839ef 10%, #eff1f5);
+  --sidebar-accent: color-mix(in oklab, var(--primary) 10%, var(--background));
   --sidebar-accent-foreground: #8839ef;
   --sidebar-border: #bcc0cc;
   --sidebar-ring: #8839ef;
+  /* Surface stack from the official Catppuccin steps: surface0/surface1 climb
+   * above the base card, surface2 is the hairline. The hairline used to *be*
+   * surface1 (== `--surface-3`), which made `border-hairline bg-surface-3` draw
+   * a 1.00:1 line; it now sits one step further out (surface2) and the strong
+   * variant takes surface3, so both lines stay visible on both plates. */
+  --surface-1: #eff1f5;
+  --surface-2: #ccd0da;
+  --surface-3: #bcc0cc;
+  --hairline: #acb0be;
+  --hairline-strong: #9ca0b0;
+  --card-wash: color-mix(in oklab, var(--primary) 8%, #eff1f5);
+  --logo-accent: #df8e1d;
 }
 
-/* Catppuccin Frappé */
+/* Catppuccin Frappé — official steps: crust canvas, base card, surface0/1/2 for
+ * the raised layers. */
 html[data-theme-flavor='frappe'] {
   color-scheme: dark;
-  --background: #303446;
+  --background: #232634;
   --foreground: #c6d0f5;
-  --card: #414559;
+  --card: #303446;
   --card-foreground: #c6d0f5;
-  --popover: #51576d;
+  --popover: #414559;
   --popover-foreground: #c6d0f5;
   --primary: #ca9ee6;
   --primary-foreground: #232634;
   --secondary: #414559;
   --secondary-foreground: #c6d0f5;
   --muted: #292c3c;
-  --muted-foreground: #b5bfe2;
-  --accent: color-mix(in oklab, #f4b8e4 20%, #303446);
+  /* subtext1 #b5bfe2 sits at 3.92:1 on surface1 (the hovered header), so the
+   * muted ink lifts one step to keep the deepest plate at AA. */
+  --muted-foreground: #cbd4f2;
+  --accent: color-mix(in oklab, var(--primary) 24%, var(--card));
   --accent-foreground: #c6d0f5;
   --destructive: #e78284;
   --destructive-foreground: #232634;
@@ -1011,20 +1059,32 @@ html[data-theme-flavor='frappe'] {
   --sidebar-foreground: #c6d0f5;
   --sidebar-primary: #ca9ee6;
   --sidebar-primary-foreground: #232634;
-  --sidebar-accent: color-mix(in oklab, #ca9ee6 18%, #303446);
+  --sidebar-accent: color-mix(in oklab, var(--primary) 18%, var(--background));
   --sidebar-accent-foreground: #ca9ee6;
   --sidebar-border: #51576d;
   --sidebar-ring: #ca9ee6;
+  /* Surface stack from the official steps: base card, surface0/surface1 above
+   * it, surface2/3 the two hairline weights, mantle the muted wash. The hairline
+   * used to *be* surface1 (== `--surface-3`), so a hairline on that plate
+   * measured 1.00:1; both weights moved one official step out. */
+  --surface-1: #303446;
+  --surface-2: #414559;
+  --surface-3: #51576d;
+  --hairline: #626880;
+  --hairline-strong: #737994;
+  --card-wash: #414559;
+  --logo-accent: #e5c890;
 }
 
-/* Catppuccin Macchiato */
+/* Catppuccin Macchiato — official steps: crust canvas, base card, surface0/1/2
+ * for the raised layers. */
 html[data-theme-flavor='macchiato'] {
   color-scheme: dark;
-  --background: #24273a;
+  --background: #181926;
   --foreground: #cad3f5;
-  --card: #363a4f;
+  --card: #24273a;
   --card-foreground: #cad3f5;
-  --popover: #494d64;
+  --popover: #363a4f;
   --popover-foreground: #cad3f5;
   --primary: #c6a0f6;
   --primary-foreground: #181926;
@@ -1032,7 +1092,7 @@ html[data-theme-flavor='macchiato'] {
   --secondary-foreground: #cad3f5;
   --muted: #1e2030;
   --muted-foreground: #b8c0e0;
-  --accent: color-mix(in oklab, #f5bde6 20%, #24273a);
+  --accent: color-mix(in oklab, var(--primary) 24%, var(--card));
   --accent-foreground: #cad3f5;
   --destructive: #ed8796;
   --destructive-foreground: #181926;
@@ -1061,20 +1121,30 @@ html[data-theme-flavor='macchiato'] {
   --sidebar-foreground: #cad3f5;
   --sidebar-primary: #c6a0f6;
   --sidebar-primary-foreground: #181926;
-  --sidebar-accent: color-mix(in oklab, #c6a0f6 18%, #24273a);
+  --sidebar-accent: color-mix(in oklab, var(--primary) 18%, var(--background));
   --sidebar-accent-foreground: #c6a0f6;
   --sidebar-border: #494d64;
   --sidebar-ring: #c6a0f6;
+  /* Surface stack from the official steps; hairline weights moved one step out
+   * of surface1 so they never coincide with `--surface-3`. */
+  --surface-1: #24273a;
+  --surface-2: #363a4f;
+  --surface-3: #494d64;
+  --hairline: #5b6078;
+  --hairline-strong: #6e738d;
+  --card-wash: #363a4f;
+  --logo-accent: #eed49f;
 }
 
-/* Catppuccin Mocha */
+/* Catppuccin Mocha — official steps: crust canvas, base card, surface0/1/2 for
+ * the raised layers. */
 html[data-theme-flavor='mocha'] {
   color-scheme: dark;
-  --background: #1e1e2e;
+  --background: #11111b;
   --foreground: #cdd6f4;
-  --card: #313244;
+  --card: #1e1e2e;
   --card-foreground: #cdd6f4;
-  --popover: #45475a;
+  --popover: #313244;
   --popover-foreground: #cdd6f4;
   --primary: #cba6f7;
   --primary-foreground: #11111b;
@@ -1082,7 +1152,7 @@ html[data-theme-flavor='mocha'] {
   --secondary-foreground: #cdd6f4;
   --muted: #181825;
   --muted-foreground: #bac2de;
-  --accent: color-mix(in oklab, #f5c2e7 20%, #1e1e2e);
+  --accent: color-mix(in oklab, var(--primary) 24%, var(--card));
   --accent-foreground: #cdd6f4;
   --destructive: #f38ba8;
   --destructive-foreground: #11111b;
@@ -1111,13 +1181,28 @@ html[data-theme-flavor='mocha'] {
   --sidebar-foreground: #cdd6f4;
   --sidebar-primary: #cba6f7;
   --sidebar-primary-foreground: #11111b;
-  --sidebar-accent: color-mix(in oklab, #cba6f7 18%, #1e1e2e);
+  --sidebar-accent: color-mix(in oklab, var(--primary) 18%, var(--background));
   --sidebar-accent-foreground: #cba6f7;
   --sidebar-border: #45475a;
   --sidebar-ring: #cba6f7;
+  /* Surface stack from the official steps; hairline weights moved one step out
+   * of surface1 so they never coincide with `--surface-3`. */
+  --surface-1: #1e1e2e;
+  --surface-2: #313244;
+  --surface-3: #45475a;
+  --hairline: #585b70;
+  --hairline-strong: #6c7086;
+  --card-wash: #313244;
+  --logo-accent: #f9e2af;
 }
 
-/* Tokyo Night Day — background=bg, card=bg_highlight, border=fg_gutter */
+/* Tokyo Night Day — the family's blue primary (#2e7de9) is the signature accent
+ * (rc.7 ac-12; it used to be a magenta #8a45e8). The official `bg_highlight`
+ * (#c4c8da) is *darker* than the `bg` canvas, so it cannot be the card face:
+ * the blue measures 2.41:1 on it, under the 3:1 chart minimum (ac-9). The card
+ * is lifted one step above `bg` instead (#eef0f5), `bg_highlight` stays the
+ * border step, and the two inset plates are hand-picked light steps (see the
+ * surface-stack note inside the block). */
 html[data-theme-flavor='day'] {
   color-scheme: light;
   --background: #e1e2e7;
@@ -1126,15 +1211,15 @@ html[data-theme-flavor='day'] {
   --card-foreground: #3159b2;
   --popover: #f2f3f7;
   --popover-foreground: #3159b2;
-  --primary: #8a45e8;
+  --primary: #2e7de9;
   --primary-foreground: #ffffff;
-  --secondary: #d6d9e6;
+  --secondary: #d0d5e3;
   --secondary-foreground: #3159b2;
-  --muted: #d9dbe4;
+  --muted: #d0d5e3;
   --muted-foreground: #47568c;
-  --accent: color-mix(in oklab, #2e7de9 14%, #e1e2e7);
+  --accent: color-mix(in oklab, var(--primary) 20%, var(--card));
   --accent-foreground: #3159b2;
-  --destructive: #d81b52;
+  --destructive: #f52a65;
   --destructive-foreground: #ffffff;
   --success: #587539;
   --success-foreground: #ffffff;
@@ -1144,46 +1229,65 @@ html[data-theme-flavor='day'] {
   --info-foreground: #ffffff;
   --border: #c4c8da;
   --input: #c4c8da;
-  --ring: #8a45e8;
-  --chart-1: #8a45e8;
-  --chart-2: #2e7de9;
+  --ring: #2e7de9;
+  --chart-1: #2e7de9;
+  --chart-2: #9854f1;
   --chart-3: #007197;
   --chart-4: #587539;
   --chart-5: #b15c00;
-  /* 6–8: Tokyo Night red, magenta and olive-gold; the blue/purple/cyan slots
-   * above leave the warm half of the wheel to these three. */
+  /* 6–8: red, teal and olive-gold; the teal is a full step off the deep cyan of
+   * slot 3, and the magenta moved to slot 2 with the family's blue primary. */
   --chart-6: #d81b52;
-  --chart-7: #9854b2;
+  --chart-7: #118c74;
   --chart-8: #8c6c3e;
-  --overview-accent-1: #8a45e8;
-  --overview-accent-2: #2e7de9;
+  --overview-accent-1: #2e7de9;
+  --overview-accent-2: #9854f1;
   --overview-accent-3: #007197;
   --sidebar: color-mix(in oklab, var(--foreground) 2%, var(--background));
   --sidebar-foreground: #3159b2;
-  --sidebar-primary: #8a45e8;
+  --sidebar-primary: #2e7de9;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: color-mix(in oklab, #8a45e8 10%, #e1e2e7);
-  --sidebar-accent-foreground: #8a45e8;
+  --sidebar-accent: color-mix(in oklab, var(--primary) 10%, var(--background));
+  --sidebar-accent-foreground: #2e7de9;
   --sidebar-border: #c4c8da;
-  --sidebar-ring: #8a45e8;
+  --sidebar-ring: #2e7de9;
+  /* Surface stack: the lifted card, then two inset steps that walk *down* from
+   * it — `--surface-2` (#e6e8f0) sits between the card and the `bg` canvas
+   * (#e1e2e7), `--surface-3` one step below it. Both used to be darker than the
+   * canvas (bg_dark / bg_highlight), which punched two holes into the page and
+   * left the table header's own text at 4.47:1; the ladder now reads
+   * card → surface-2 → surface-3 → canvas. `--hairline` (#c4c8da) clears 1.15:1
+   * against both plates and `terminal_black` stays on the strong hairline, where
+   * a 1px line wants the extra weight. */
+  --surface-1: #eef0f5;
+  --surface-2: #e6e8f0;
+  --surface-3: #d9dce7;
+  --hairline: #c4c8da;
+  --hairline-strong: #a1a6c5;
+  --card-wash: color-mix(in oklab, var(--primary) 8%, #eef0f5);
+  --logo-accent: #8c6c3e;
 }
 
-/* Tokyo Night Storm */
+/* Tokyo Night Storm — the family's blue primary (#7aa2f7) is the signature
+ * accent (rc.7 ac-12; it used to be the same magenta as Night/Moon). */
 html[data-theme-flavor='storm'] {
   color-scheme: dark;
   --background: #24283b;
   --foreground: #c0caf5;
   --card: #292e42;
   --card-foreground: #c0caf5;
-  --popover: #343b58;
+  --popover: #292e42;
   --popover-foreground: #c0caf5;
-  --primary: #bb9af7;
+  --primary: #7aa2f7;
   --primary-foreground: #1a1b26;
-  --secondary: #343b58;
+  --secondary: #353b55;
   --secondary-foreground: #c0caf5;
   --muted: #1f2335;
-  --muted-foreground: #9aa5ce;
-  --accent: color-mix(in oklab, #7aa2f7 20%, #24283b);
+  /* terminal_black #414868 is `--surface-3` and the deepest plate a caption can
+   * land on; the previous #9aa5ce measured 3.68:1 there, so the muted ink lifts
+   * until both plates clear AA (4.92:1 / 6.06:1). */
+  --muted-foreground: #b6bfe5;
+  --accent: color-mix(in oklab, var(--primary) 26%, var(--card));
   --accent-foreground: #c0caf5;
   --destructive: #f7768e;
   --destructive-foreground: #1a1b26;
@@ -1193,11 +1297,11 @@ html[data-theme-flavor='storm'] {
   --warning-foreground: #1a1b26;
   --info: #7dcfff;
   --info-foreground: #1a1b26;
-  --border: #3b4261;
-  --input: #3b4261;
-  --ring: #bb9af7;
-  --chart-1: #bb9af7;
-  --chart-2: #7aa2f7;
+  --border: #414868;
+  --input: #414868;
+  --ring: #7aa2f7;
+  --chart-1: #7aa2f7;
+  --chart-2: #bb9af7;
   --chart-3: #7dcfff;
   --chart-4: #9ece6a;
   --chart-5: #ff9e64;
@@ -1206,35 +1310,51 @@ html[data-theme-flavor='storm'] {
   --chart-6: #f7768e;
   --chart-7: #e0af68;
   --chart-8: #73daca;
-  --overview-accent-1: #bb9af7;
-  --overview-accent-2: #7aa2f7;
+  --overview-accent-1: #7aa2f7;
+  --overview-accent-2: #bb9af7;
   --overview-accent-3: #7dcfff;
   --sidebar: color-mix(in oklab, var(--foreground) 4%, var(--background));
   --sidebar-foreground: #c0caf5;
-  --sidebar-primary: #bb9af7;
+  --sidebar-primary: #7aa2f7;
   --sidebar-primary-foreground: #1a1b26;
-  --sidebar-accent: color-mix(in oklab, #bb9af7 18%, #24283b);
-  --sidebar-accent-foreground: #bb9af7;
-  --sidebar-border: #3b4261;
-  --sidebar-ring: #bb9af7;
+  --sidebar-accent: color-mix(in oklab, var(--primary) 18%, var(--background));
+  --sidebar-accent-foreground: #7aa2f7;
+  --sidebar-border: #414868;
+  --sidebar-ring: #7aa2f7;
+  /* Surface stack from the official steps, ordered by distance from the card:
+   * `--surface-2` is the bg/bg_highlight midpoint and `--surface-3` the
+   * terminal_black terminal step. The two used to be swapped, so the table
+   * header (`--surface-2`) and its hover (`--surface-3`) walked in opposite
+   * directions and the header hover darkened instead of lifting. The hairline
+   * weights moved one step out of terminal_black, which is now a plate. */
+  --surface-1: #292e42;
+  --surface-2: #353b55;
+  --surface-3: #414868;
+  --hairline: #4c5479;
+  --hairline-strong: #545c8d;
+  --card-wash: color-mix(in oklab, var(--primary) 12%, #292e42);
+  --logo-accent: #e0af68;
 }
 
-/* Tokyo Night Night */
+/* Tokyo Night Night — the family's blue primary (#7aa2f7) is the signature
+ * accent (rc.7 ac-12; it used to be the same magenta as Storm/Moon). */
 html[data-theme-flavor='night'] {
   color-scheme: dark;
   --background: #1a1b26;
   --foreground: #c0caf5;
-  --card: #1f2335;
+  --card: #292e42;
   --card-foreground: #c0caf5;
   --popover: #292e42;
   --popover-foreground: #c0caf5;
-  --primary: #bb9af7;
+  --primary: #7aa2f7;
   --primary-foreground: #1a1b26;
-  --secondary: #292e42;
+  --secondary: #353b55;
   --secondary-foreground: #c0caf5;
   --muted: #16161e;
-  --muted-foreground: #8b94c4;
-  --accent: color-mix(in oklab, #7aa2f7 20%, #1a1b26);
+  /* Was #8b94c4 — 3.03:1 on terminal_black, i.e. a table caption that failed AA
+   * on both plates. It now matches the storm flavor's muted ink. */
+  --muted-foreground: #b6bfe5;
+  --accent: color-mix(in oklab, var(--primary) 26%, var(--card));
   --accent-foreground: #c0caf5;
   --destructive: #f7768e;
   --destructive-foreground: #1a1b26;
@@ -1244,11 +1364,11 @@ html[data-theme-flavor='night'] {
   --warning-foreground: #1a1b26;
   --info: #7dcfff;
   --info-foreground: #1a1b26;
-  --border: #3b4261;
-  --input: #3b4261;
-  --ring: #bb9af7;
-  --chart-1: #bb9af7;
-  --chart-2: #7aa2f7;
+  --border: #414868;
+  --input: #414868;
+  --ring: #7aa2f7;
+  --chart-1: #7aa2f7;
+  --chart-2: #bb9af7;
   --chart-3: #7dcfff;
   --chart-4: #9ece6a;
   --chart-5: #ff9e64;
@@ -1257,35 +1377,46 @@ html[data-theme-flavor='night'] {
   --chart-6: #f7768e;
   --chart-7: #e0af68;
   --chart-8: #73daca;
-  --overview-accent-1: #bb9af7;
-  --overview-accent-2: #7aa2f7;
+  --overview-accent-1: #7aa2f7;
+  --overview-accent-2: #bb9af7;
   --overview-accent-3: #7dcfff;
   --sidebar: color-mix(in oklab, var(--foreground) 4%, var(--background));
   --sidebar-foreground: #c0caf5;
-  --sidebar-primary: #bb9af7;
+  --sidebar-primary: #7aa2f7;
   --sidebar-primary-foreground: #1a1b26;
-  --sidebar-accent: color-mix(in oklab, #bb9af7 18%, #1a1b26);
-  --sidebar-accent-foreground: #bb9af7;
-  --sidebar-border: #3b4261;
-  --sidebar-ring: #bb9af7;
+  --sidebar-accent: color-mix(in oklab, var(--primary) 18%, var(--background));
+  --sidebar-accent-foreground: #7aa2f7;
+  --sidebar-border: #414868;
+  --sidebar-ring: #7aa2f7;
+  /* Same official steps and the same ordering fix as the storm flavor: the
+   * midpoint is `--surface-2`, terminal_black is `--surface-3`, and the hairline
+   * weights sit one step beyond the plates they outline. */
+  --surface-1: #292e42;
+  --surface-2: #353b55;
+  --surface-3: #414868;
+  --hairline: #4c5479;
+  --hairline-strong: #545c8d;
+  --card-wash: color-mix(in oklab, var(--primary) 12%, #292e42);
+  --logo-accent: #e0af68;
 }
 
-/* Tokyo Night Moon */
+/* Tokyo Night Moon — the family's blue primary (#82aaff) is the signature
+ * accent (rc.7 ac-12; it used to be the same magenta as Storm/Night). */
 html[data-theme-flavor='moon'] {
   color-scheme: dark;
   --background: #222436;
   --foreground: #c8d3f5;
   --card: #2f334d;
   --card-foreground: #c8d3f5;
-  --popover: #3b4261;
+  --popover: #2f334d;
   --popover-foreground: #c8d3f5;
-  --primary: #c099ff;
+  --primary: #82aaff;
   --primary-foreground: #1e2030;
-  --secondary: #2f334d;
+  --secondary: #3a3f60;
   --secondary-foreground: #c8d3f5;
   --muted: #1e2030;
   --muted-foreground: #b0bce8;
-  --accent: color-mix(in oklab, #82aaff 20%, #222436);
+  --accent: color-mix(in oklab, var(--primary) 26%, var(--card));
   --accent-foreground: #c8d3f5;
   --destructive: #ff757f;
   --destructive-foreground: #1e2030;
@@ -1297,9 +1428,9 @@ html[data-theme-flavor='moon'] {
   --info-foreground: #1e2030;
   --border: #444a73;
   --input: #444a73;
-  --ring: #c099ff;
-  --chart-1: #c099ff;
-  --chart-2: #82aaff;
+  --ring: #82aaff;
+  --chart-1: #82aaff;
+  --chart-2: #c099ff;
   --chart-3: #86e1fc;
   --chart-4: #c3e88d;
   --chart-5: #ff966c;
@@ -1308,30 +1439,45 @@ html[data-theme-flavor='moon'] {
   --chart-6: #ff757f;
   --chart-7: #ffc777;
   --chart-8: #5fd0bf;
-  --overview-accent-1: #c099ff;
-  --overview-accent-2: #82aaff;
+  --overview-accent-1: #82aaff;
+  --overview-accent-2: #c099ff;
   --overview-accent-3: #86e1fc;
   --sidebar: color-mix(in oklab, var(--foreground) 4%, var(--background));
   --sidebar-foreground: #c8d3f5;
-  --sidebar-primary: #c099ff;
+  --sidebar-primary: #82aaff;
   --sidebar-primary-foreground: #1e2030;
-  --sidebar-accent: color-mix(in oklab, #c099ff 18%, #222436);
-  --sidebar-accent-foreground: #c099ff;
+  --sidebar-accent: color-mix(in oklab, var(--primary) 18%, var(--background));
+  --sidebar-accent-foreground: #82aaff;
   --sidebar-border: #444a73;
-  --sidebar-ring: #c099ff;
+  --sidebar-ring: #82aaff;
+  /* Same official steps and the same ordering fix as the storm / night pair:
+   * the midpoint is `--surface-2`, bg_highlight is `--surface-3`, and the
+   * hairline weights sit one step beyond the plates they outline. */
+  --surface-1: #2f334d;
+  --surface-2: #3a3f60;
+  --surface-3: #444a73;
+  --hairline: #545c8d;
+  --hairline-strong: #626ba6;
+  --card-wash: color-mix(in oklab, var(--primary) 12%, #2f334d);
+  --logo-accent: #ffc777;
 }
 
-/* ── Derived surface tokens for the eight non-Planetarium flavors ──────────
- * Catppuccin (latte/frappe/macchiato/mocha) and Tokyo Night
- * (day/storm/night/moon) keep every original palette value untouched: the
- * surface stack is derived only from `--card`, `--background`, `--border`,
- * `--primary` and `--primary-foreground`, so switching flavor still changes
- * nothing but the layers this fork adds. Every value is a mix of two opaque
- * colors (or a token that already is one), therefore opaque — a card face can
- * never let the ambient canvas glow through.
+/* ── Effect tokens for the eight Catppuccin / Tokyo Night flavors ──────────
+ * This group holds *only* effect tokens. Every surface token — `--surface-1`,
+ * `--surface-2/3`, `--hairline(-strong)`, `--card-wash`, `--on-rose` — is
+ * authored per flavor above: each family now walks its own palette steps
+ * (Catppuccin base/surface0/1/2, Tokyo Night bg/bg_highlight/terminal_black)
+ * instead of one shared `color-mix` recipe that flattened all eight into the
+ * same layers.
  *
- * The group sits after the ten flavor blocks on purpose: it must not override
- * the explicit `planetarium-*` values above. */
+ * The effect layer stays shared because it is parameterised: these tokens are
+ * derived from the flavor's own `--primary` / `--primary-foreground` /
+ * `--chart-2`, so they cannot drift from the palette, and every value is opaque
+ * or a mix of two opaque colors — a card face can never let the ambient canvas
+ * glow through.
+ *
+ * The group sits after the eight flavor blocks on purpose: it must not override
+ * the explicitly authored `planetarium-*` / `terracotta-*` values. */
 html[data-theme-flavor='latte'],
 html[data-theme-flavor='frappe'],
 html[data-theme-flavor='macchiato'],
@@ -1340,12 +1486,6 @@ html[data-theme-flavor='day'],
 html[data-theme-flavor='storm'],
 html[data-theme-flavor='night'],
 html[data-theme-flavor='moon'] {
-  --surface-1: var(--card);
-  --surface-2: color-mix(in oklab, var(--card) 76%, var(--background));
-  --surface-3: color-mix(in oklab, var(--card) 70%, var(--border));
-  --hairline: var(--border);
-  --hairline-strong: color-mix(in oklab, var(--border) 72%, var(--primary));
-  --card-wash: color-mix(in oklab, var(--primary) 8%, var(--card));
   --on-rose: var(--primary-foreground);
   --ambient-a: color-mix(in oklab, var(--chart-2) 10%, transparent);
   --ambient-b: color-mix(in oklab, var(--primary) 8%, transparent);
@@ -1387,13 +1527,14 @@ html[data-theme-flavor='day'] {
 
 /* ── Status ink tokens ───────────────────────────────────────────────────
  * Readable companions of the status colours: a badge paints a 12% tint of its
- * role and then this ink on top, so the pair clears 4.5:1 for a 10–11px
- * caption in every flavor. The raw role colours alone range from 1.58:1
- * (latte warning) to 4.60:1 on the light palettes, which is why day and latte
- * used to fail the audit. Each value is the smallest mix toward black (light
- * flavors) or white (dark flavors) that clears ≥ 5:1 on its own tint, so the
- * badge stays recognisable instead of collapsing to near-black.
+ * role and then this ink on top, so the caption stays legible on that wash.
+ * The rc.7 palette remap retuned Latte's four roles (its official green, yellow
+ * and sky were too light for a 3:1 pill on the lifted card) and Tokyo Night
+ * Day's destructive red, so those inks moved with them; the dark flavors keep
+ * their existing raw-or-near-raw values.
  *
+ * Each value is a mix toward black (light flavors) or white (dark flavors) so
+ * the badge text keeps AA on its own tint instead of collapsing to near-black.
  * Consumed as `text-success-ink` etc. (mapped in `theme.css`); the tokens are
  * declared per flavor so a future palette can retune just these four lines. */
 html[data-theme-flavor='planetarium-day'] {
@@ -1411,7 +1552,9 @@ html[data-theme-flavor='planetarium-night'] {
   --info-ink: var(--info);
 }
 
-/* Latte's card is mid grey (#ccd0da), so its inks need the deepest mix. */
+/* Latte's role colours sit one step deeper than the official palette so they
+ * clear 3:1 on the lifted base card; the inks keep their deep mixes and stay
+ * ≥ 6:1 on the 12% tint. */
 html[data-theme-flavor='latte'] {
   --success-ink: color-mix(in oklab, var(--success) 63%, #000);
   --destructive-ink: color-mix(in oklab, var(--destructive) 73%, #000);
@@ -1441,10 +1584,12 @@ html[data-theme-flavor='mocha'] {
 }
 
 /* Tokyo Night Day sits on a bright grey canvas; darken like the other light
- * flavors even though its accent is blue. */
+ * flavors even though its accent is blue. The official destructive red
+ * #f52a65 is lighter than the old hand-tuned #d81b52, so its ink takes one
+ * more step toward black to stay ≥ 4.5:1 on the 12% tint. */
 html[data-theme-flavor='day'] {
   --success-ink: color-mix(in oklab, var(--success) 87%, #000);
-  --destructive-ink: color-mix(in oklab, var(--destructive) 84%, #000);
+  --destructive-ink: color-mix(in oklab, var(--destructive) 72%, #000);
   --warning-ink: color-mix(in oklab, var(--warning) 85%, #000);
   --info-ink: color-mix(in oklab, var(--info) 89%, #000);
 }
@@ -1474,22 +1619,39 @@ html[data-theme-flavor='moon'] {
  * re-derived so every text pair clears AA). The warm neutral surface stack is
  * authored explicitly (like the two Planetarium flavors) instead of joining the
  * derived group below; `--primary` is a fill/border colour whose text uses the
- * darkened `--title-ink-*` values. */
+ * darkened `--title-ink-*` values.
+ *
+ * rc.7 layering pass (PRD ac-9 / ac-10): the canvas used to sit at #efeeec
+ * with the card only 2.8 ΔL* above it (1.074:1), so a panel never floated and
+ * the screen read as one white sheet — while `--surface-2/3` (92.0 / 88.7)
+ * sat *below* the canvas and inverted the stack. The ladder now steps one way
+ * only, ≈ 1.3–2 ΔL* per step, read from the card face down: card #fbf9f5
+ * (98.0 L*) → popover (96.6) → surface-2 (95.3) → surface-3 (93.5) → canvas
+ * #eae6df (91.4), i.e. 1.183:1 of lift instead of 1.074:1. `--muted` and
+ * `--accent` are their own washes now rather than copies of the canvas, and the
+ * clay `--card-wash` stays visible on the canvas (ΔE76 9.1) and the card (13.1).
+ *
+ * rc.7 review pass: `--surface-2` and `--surface-3` were the wrong way round —
+ * surface-2 (93.5) was the *further* step, which inverted the ladder
+ * `--table-header` / `--table-header-hover` walk, so a header hover lightened
+ * while a row hover darkened. The two values are swapped above; both still sit
+ * above the canvas, so the "surfaces lift above the page" assertion in
+ * `theme-palette-contract.test.ts` still holds. */
 html[data-theme-flavor='terracotta-day'] {
   color-scheme: light;
-  --background: #efeeec;
+  --background: #eae6df;
   --foreground: #23201d;
-  --card: #f7f6f4;
+  --card: #fbf9f5;
   --card-foreground: #23201d;
-  --popover: #fbfaf8;
+  --popover: #f8f5ef;
   --popover-foreground: #23201d;
   --primary: #9c4f26;
   --primary-foreground: #ffffff;
   --secondary: #e8e6e1;
   --secondary-foreground: #23201d;
-  --muted: #efeeec;
+  --muted: #e2ddd2;
   --muted-foreground: #5c564f;
-  --accent: #ece4db;
+  --accent: #e8d7bd;
   --accent-foreground: #23201d;
   --destructive: #b3442c;
   --destructive-foreground: #ffffff;
@@ -1497,10 +1659,13 @@ html[data-theme-flavor='terracotta-day'] {
   --success-foreground: #ffffff;
   --warning: #8a6414;
   --warning-foreground: #ffffff;
-  --info: #7a5a1f;
+  /* Petrol blue, not gold-brown: at #7a5a1f this role sat on the warning hue
+   * (ΔE76 10.5) and a "notice" pill read as "caution". 193° keeps it cool
+   * against the clay palette, 5.4:1 on the card face (PRD ac-11). */
+  --info: #1f6f86;
   --info-foreground: #ffffff;
-  --border: #ded9d2;
-  --input: #ded9d2;
+  --border: #d9d2c6;
+  --input: #d9d2c6;
   --ring: #9c4f26;
   --chart-1: #9c4f26;
   --chart-2: #6d4b8f;
@@ -1515,24 +1680,24 @@ html[data-theme-flavor='terracotta-day'] {
   --overview-accent-1: #9c4f26;
   --overview-accent-2: #6d4b8f;
   --overview-accent-3: #8a6a24;
-  --sidebar: #f7f6f4;
+  --sidebar: #fbf9f5;
   --sidebar-foreground: #23201d;
   --sidebar-primary: #9c4f26;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #ece4db;
+  --sidebar-accent: #e8d7bd;
   --sidebar-accent-foreground: #8a4720;
-  --sidebar-border: #ded9d2;
+  --sidebar-border: #d9d2c6;
   --sidebar-ring: #9c4f26;
   --title-ink-1: #8f4822;
   --title-ink-2: #644483;
   --title-ink-3: #7f6120;
   --title-ink-fg: #1f1d1a;
-  --surface-1: #f7f6f4;
-  --surface-2: #eae8e4;
-  --surface-3: #e2ded9;
-  --hairline: #ded9d2;
-  --hairline-strong: #cbc4ba;
-  --card-wash: #f4ece2;
+  --surface-1: #fbf9f5;
+  --surface-2: #f5f1ea;
+  --surface-3: #f0ece4;
+  --hairline: #d9d2c6;
+  --hairline-strong: #c6bdad;
+  --card-wash: #f3e1cc;
   --on-rose: #ffffff;
   --ambient-a: color-mix(in oklab, var(--chart-2) 9%, transparent);
   --ambient-b: color-mix(in oklab, var(--primary) 8%, transparent);
@@ -1543,7 +1708,7 @@ html[data-theme-flavor='terracotta-day'] {
   --success-ink: #2c694e;
   --destructive-ink: #a23d27;
   --warning-ink: #7b5911;
-  --info-ink: #6b4e18;
+  --info-ink: #195c70;
 }
 
 /* ── Terracotta · night — warm charcoal with clay and champagne gold. */
@@ -1569,7 +1734,11 @@ html[data-theme-flavor='terracotta-night'] {
   --success-foreground: #1b1a18;
   --warning: #e0b06a;
   --warning-foreground: #1b1a18;
-  --info: #d0a85c;
+  /* Sky blue rather than the champagne gold it shared with --chart-3: as
+   * #d0a85c this role was 5.6 ΔE76 from --warning, so notice and caution were
+   * the same pill. --chart-3 / --title-ink-3 keep the gold (they are series
+   * slots, not semantic roles); the role is 7.7:1 on the card face (ac-11). */
+  --info: #7ec8dd;
   --info-foreground: #1b1a18;
   --border: #3d3b37;
   --input: #43413c;
@@ -1602,7 +1771,9 @@ html[data-theme-flavor='terracotta-night'] {
   --surface-1: #2b2a27;
   --surface-2: #302f2b;
   --surface-3: #35342f;
-  --hairline: #3d3b37;
+  /* One step out of `--surface-3`: at #3d3b37 the line measured 1.12:1 on the
+   * sunken plate, so the inset outline was effectively gone. */
+  --hairline: #43413c;
   --hairline-strong: #4d4a44;
   --card-wash: #382e27;
   --on-rose: #1b1a18;
@@ -1615,5 +1786,5 @@ html[data-theme-flavor='terracotta-night'] {
   --success-ink: #6fbf8f;
   --destructive-ink: #ec917f;
   --warning-ink: #e0b06a;
-  --info-ink: #d0a85c;
+  --info-ink: #7ec8dd;
 }

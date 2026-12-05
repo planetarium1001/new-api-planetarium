@@ -28,6 +28,12 @@ For commercial licensing, please contact support@quantumnous.com
  * covered by `consumption-dual-shape.test.tsx`; here we only pin that the same
  * bar/area switch stays in the card head in every subject and that the
  * single-subject model legend comes back.
+ *
+ * The subject key moved out of the card head into the legend slot above the
+ * canvas (2026-12-05 revision, ac-1): both subjects now explain themselves from
+ * the same slot, with the same padding, and the card head keeps only the badge
+ * and the title when the dual subject is open. The static, non-interactive
+ * nature of that key is pinned in `consumption-dual-shape.test.tsx` (ac-2).
  */
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -119,6 +125,24 @@ function headTotal(): HTMLElement {
   return node
 }
 
+/** The legend slot between the card head and the canvas; it exists in both subjects. */
+function legendSlot(): HTMLElement {
+  const node = document.querySelector<HTMLElement>(
+    '[data-slot="chart-legend-slot"]'
+  )
+  if (!node) throw new Error('the card has no legend slot')
+  return node
+}
+
+/** The static dual-subject legend (a `ul`, not a group of buttons). */
+function dualSubjectKey(): HTMLElement {
+  const node = document.querySelector<HTMLElement>(
+    '[data-slot="consumption-dual-key"]'
+  )
+  if (!node) throw new Error('the dual subject legend is not rendered')
+  return node
+}
+
 /** The dual subject opens by pressing the second pill from the amount default. */
 async function enterDualSubject(user: ReturnType<typeof userEvent.setup>) {
   await user.click(metricPill('Tokens'))
@@ -182,10 +206,9 @@ describe('consumption distribution subject pills', () => {
     expect(
       within(shape).getByRole('button', { name: 'Bar Chart' })
     ).toHaveAttribute('aria-pressed', 'true')
-    // The card head explains both subjects with two dots and both totals.
-    expect(
-      document.querySelector('[data-slot="consumption-dual-key"]')
-    ).not.toBeNull()
+    // The legend slot explains both subjects with two dots and both totals;
+    // the card head keeps only the badge and the title.
+    expect(legendSlot()).toContainElement(dualSubjectKey())
     expect(document.querySelector('[data-slot="consumption-total"]')).toBeNull()
   })
 
@@ -272,7 +295,7 @@ describe('consumption distribution subject pills', () => {
     expect(headTotal().textContent).toContain('2,597,294')
   })
 
-  it('explains the two subjects with static dots and both totals in the card head', async () => {
+  it('shows the static subject legend with two dots and both totals in the legend slot when both pills are pressed', async () => {
     const user = userEvent.setup()
     renderWithDashboardProviders(
       <ConsumptionDistributionChart data={modelUsage()} />
@@ -281,17 +304,16 @@ describe('consumption distribution subject pills', () => {
 
     await enterDualSubject(user)
 
-    const key = await waitFor(() => {
-      const node = document.querySelector<HTMLElement>(
-        '[data-slot="consumption-dual-key"]'
-      )
-      if (!node) throw new Error('the dual subject key was not rendered')
-      return node
-    })
+    const key = await waitFor(() => dualSubjectKey())
+    expect(within(key).getAllByRole('listitem')).toHaveLength(2)
     expect(within(key).getByText('Amount')).toBeInTheDocument()
     expect(within(key).getByText('Tokens')).toBeInTheDocument()
     expect(key.textContent).toContain('$')
     expect(key.textContent).toContain('2,597,294')
+
+    // It explains the chart from the legend slot above the canvas, not from the
+    // card head.
+    expect(legendSlot()).toContainElement(key)
 
     // The dots must carry the colours the dual spec paints its two areas with.
     const specColors = lastSpec().color as string[]
@@ -300,6 +322,42 @@ describe('consumption distribution subject pills', () => {
     expect(dots.map((dot) => dot.style.backgroundColor)).toEqual(
       specColors.map((hex) => rgbStyle(hex))
     )
+  })
+
+  it('keeps the same legend slot and padding when the dual subject replaces the model legend', async () => {
+    const user = userEvent.setup()
+    renderWithDashboardProviders(
+      <ConsumptionDistributionChart data={modelUsage()} />
+    )
+    await waitFor(() => expect(chart).toHaveBeenCalled())
+
+    const singleSlot = legendSlot()
+    const slotIndex = [...(singleSlot.parentElement?.children ?? [])].indexOf(
+      singleSlot
+    )
+    expect(
+      within(singleSlot).getByRole('group', { name: 'Models' })
+    ).toBeInTheDocument()
+    expect(singleSlot).toHaveClass('px-2', 'pt-1.5', 'sm:px-4', 'sm:pt-2')
+
+    await enterDualSubject(user)
+
+    const dualSlot = await waitFor(() => {
+      const slot = legendSlot()
+      if (!within(slot).queryByRole('list')) {
+        throw new Error('the dual subject legend is not in the slot yet')
+      }
+      return slot
+    })
+    const dualIndex = [...(dualSlot.parentElement?.children ?? [])].indexOf(
+      dualSlot
+    )
+    // Same DOM node, same place in the card, same padding: only the content of
+    // the slot changes with the subject, so the legend never jumps.
+    expect(dualSlot).toBe(singleSlot)
+    expect(dualIndex).toBe(slotIndex)
+    expect(dualSlot).toHaveClass('px-2', 'pt-1.5', 'sm:px-4', 'sm:pt-2')
+    expect(within(dualSlot).queryByRole('group', { name: 'Models' })).toBeNull()
   })
 
   it('maps the stored three-state preference onto the two pills', async () => {
@@ -358,13 +416,7 @@ describe('consumption distribution subject pills', () => {
 
     await enterDualSubject(user)
 
-    const key = await waitFor(() => {
-      const node = document.querySelector<HTMLElement>(
-        '[data-slot="consumption-dual-key"]'
-      )
-      if (!node) throw new Error('the dual subject key was not rendered')
-      return node
-    })
+    const key = await waitFor(() => dualSubjectKey())
     expect(key.textContent).toContain('2.6M')
   })
 })

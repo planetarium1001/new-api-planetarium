@@ -26,6 +26,11 @@ For commercial licensing, please contact support@quantumnous.com
  * dual subject opens, so the head keeps its size. Each group gives its two pills
  * one literal min-width, whose copy is centred, so pressing a pill or switching
  * subjects moves nothing.
+ *
+ * The dual subject's subject key is not part of the head any more (2026-12-05
+ * revision): it moved into the legend slot above the canvas. This file pins its
+ * static contract (ac-2) — a list of names, no buttons, no `aria-pressed`, no new
+ * focus target, no `Models` group, and no name clash with the two head groups.
  */
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -103,6 +108,24 @@ function trackOf(button: HTMLElement): HTMLElement {
   const track = button.parentElement
   if (!track) throw new Error('the pill has no track')
   return track
+}
+
+/** The legend slot between the card head and the canvas. */
+function legendSlot(): HTMLElement {
+  const node = document.querySelector<HTMLElement>(
+    '[data-slot="chart-legend-slot"]'
+  )
+  if (!node) throw new Error('the card has no legend slot')
+  return node
+}
+
+/** The static dual-subject legend that sits in the legend slot. */
+function dualSubjectKey(): HTMLElement {
+  const node = document.querySelector<HTMLElement>(
+    '[data-slot="consumption-dual-key"]'
+  )
+  if (!node) throw new Error('the dual subject legend is not rendered')
+  return node
 }
 
 const SEGMENTED_TRACK_CLASSES = SEGMENTED_TRACK_CLASS.split(' ')
@@ -324,5 +347,51 @@ describe('consumption distribution card-head pill groups', () => {
     await user.click(metricPill('Tokens'))
     expect(metricPill('Tokens')).toHaveAttribute('aria-pressed', 'true')
     expect(lastSpec().yField).toBe('Tokens')
+  })
+
+  it('renders the dual subject legend as a static list in the legend slot when both pills are pressed', async () => {
+    const user = userEvent.setup()
+    renderWithDashboardProviders(
+      <ConsumptionDistributionChart data={makeModelUsageRows()} />
+    )
+    await waitFor(() => expect(chart).toHaveBeenCalled())
+
+    await enterDualSubject(user)
+
+    const key = await waitFor(() => dualSubjectKey())
+    // It lives in the slot above the canvas, next to where the model legend
+    // renders in the single subject.
+    expect(legendSlot()).toContainElement(key)
+    expect(within(key).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(key).getByText('Amount')).toBeInTheDocument()
+    expect(within(key).getByText('Tokens')).toBeInTheDocument()
+    // Static explanation: no filter chips, no pressed state, no focus target.
+    expect(within(key).queryAllByRole('button')).toHaveLength(0)
+    expect(key.querySelectorAll('[aria-pressed]')).toHaveLength(0)
+    expect(
+      key.querySelectorAll('button, a, input, select, textarea, [tabindex]')
+    ).toHaveLength(0)
+    expect(key).not.toHaveAttribute('tabindex')
+  })
+
+  it('names the dual subject legend without reusing the card-head group names when both pills are pressed', async () => {
+    const user = userEvent.setup()
+    renderWithDashboardProviders(
+      <ConsumptionDistributionChart data={makeModelUsageRows()} />
+    )
+    await waitFor(() => expect(chart).toHaveBeenCalled())
+
+    await enterDualSubject(user)
+
+    const key = await waitFor(() => dualSubjectKey())
+    expect(within(legendSlot()).getByRole('list', { name: 'Series' })).toBe(key)
+    // The card-head groups keep their names, each still resolved exactly once.
+    expect(screen.getAllByRole('group', { name: 'Value metric' })).toHaveLength(
+      1
+    )
+    expect(screen.getAllByRole('group', { name: 'Bar shape' })).toHaveLength(1)
+    // The dual subject has no model filter, so nothing is named `Models`.
+    expect(screen.queryByRole('group', { name: 'Models' })).toBeNull()
+    expect(screen.queryByRole('list', { name: 'Models' })).toBeNull()
   })
 })

@@ -27,6 +27,7 @@ import {
   IconWeChat,
 } from '@/assets/brand-icons'
 import { Button } from '@/components/ui/button'
+import { DividerLabel } from '@/components/ui/divider-label'
 import { cn } from '@/lib/utils'
 
 import { useOAuthLogin } from '../hooks/use-oauth-login'
@@ -146,16 +147,10 @@ export function OAuthProviders({
 
   return (
     <div className={cn('space-y-3', className)}>
-      <div className='relative'>
-        <div className='absolute inset-0 flex items-center'>
-          <span className='w-full border-t' />
-        </div>
-        <div className='relative flex justify-center text-xs uppercase'>
-          <span className='bg-background text-muted-foreground px-2'>
-            {t('Or continue with')}
-          </span>
-        </div>
-      </div>
+      {/* The login form sits on a translucent glass panel, so the label must not
+          paint a `bg-background` chip: that fill is opaque and darker than the
+          panel on 11 of the 12 flavors. `DividerLabel` frames the text instead. */}
+      <DividerLabel>{t('Or continue with')}</DividerLabel>
 
       <div className='flex flex-col gap-2'>
         {providerButtons.map(

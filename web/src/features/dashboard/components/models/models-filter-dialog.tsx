@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next'
 import { DateTimePicker } from '@/components/datetime-picker'
 import { Dialog } from '@/components/dialog'
 import { Button } from '@/components/ui/button'
+import { DividerLabel } from '@/components/ui/divider-label'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -40,12 +41,14 @@ import {
 } from '@/features/dashboard/constants'
 import {
   buildDefaultDashboardFilters,
+  clampRangeDays,
   cleanFilters,
 } from '@/features/dashboard/lib'
 import type {
   DashboardChartPreferences,
   DashboardFilters,
 } from '@/features/dashboard/types'
+import { useStatus } from '@/hooks/use-status'
 import { getRollingDateRange, type TimeGranularity } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
@@ -53,21 +56,23 @@ import { useAuthStore } from '@/stores/auth-store'
 interface ModelsFilterProps {
   preferences: DashboardChartPreferences
   // The filters currently applied to the dashboard. The dialog edits a copy of
-  // these so reopening it never discards a manually picked range.
-  currentFilters: DashboardFilters
+  // these so reopening it never discards a manually picked range. Without them
+  // the dialog falls back to the saved defaults.
+  currentFilters?: DashboardFilters
   onFilterChange: (filters: DashboardFilters) => void
-  onReset: () => void
   titleKey?: string
   descriptionKey?: string
 }
 
-// Quick-range presets imply a sensible granularity (matching the app's
+// Quick-range presets imply a sensible granularity (the app's
 // range<->granularity pairing), so picking "7 Days" requests daily buckets
-// instead of leaving the granularity on its previous value (e.g. hourly).
+// instead of leaving the granularity on its previous value (e.g. hourly). A
+// 30-day or one-year range is read per week — a month of daily points is more
+// bars than the card can show.
 function granularityForRangeDays(days: number): TimeGranularity {
   if (days <= 1) return 'hour'
-  if (days >= 29) return 'week'
-  return 'day'
+  if (days <= 7) return 'day'
+  return 'week'
 }
 
 // Highlights the matching quick-range button when the applied range spans an
@@ -84,16 +89,12 @@ function detectQuickRangeDays(
 
 /**
  * Section divider component for better visual organization
+ *
+ * Delegates to `DividerLabel`: the dialog surface is `bg-popover`, so the old
+ * `bg-background` label chip drew a darker rectangle under the text.
  */
 const SectionDivider = ({ label }: { label: string }) => (
-  <div className='relative'>
-    <div className='absolute inset-0 flex items-center'>
-      <span className='w-full border-t' />
-    </div>
-    <div className='relative flex justify-center text-xs uppercase'>
-      <span className='bg-background text-muted-foreground px-2'>{label}</span>
-    </div>
-  </div>
+  <DividerLabel>{label}</DividerLabel>
 )
 
 export function ModelsFilter(props: ModelsFilterProps) {
@@ -101,11 +102,16 @@ export function ModelsFilter(props: ModelsFilterProps) {
   // 使用已缓存的用户数据，避免重复调用 API
   const user = useAuthStore((state) => state.auth.user)
   const isAdmin = user?.role && user.role >= 10
+  // `/api/status` is shared with the rest of the console, so reading the cap
+  // here costs no extra request.
+  const { status } = useStatus()
+  const maxDays = status?.log_max_range_days ?? null
 
   const [open, setOpen] = useState(false)
   const [filters, setFilters] = useState<DashboardFilters>(
     () =>
-      props.currentFilters ?? buildDefaultDashboardFilters(props.preferences)
+      props.currentFilters ??
+      buildDefaultDashboardFilters(props.preferences, maxDays)
   )
   const [selectedRange, setSelectedRange] = useState<number | null>(() =>
     detectQuickRangeDays(props.currentFilters)
@@ -116,7 +122,8 @@ export function ModelsFilter(props: ModelsFilterProps) {
     // opens so a previously applied manual range is preserved.
     if (nextOpen) {
       const applied =
-        props.currentFilters ?? buildDefaultDashboardFilters(props.preferences)
+        props.currentFilters ??
+        buildDefaultDashboardFilters(props.preferences, maxDays)
       setFilters(applied)
       setSelectedRange(detectQuickRangeDays(applied))
     }
@@ -133,15 +140,13 @@ export function ModelsFilter(props: ModelsFilterProps) {
   }
 
   const handleReset = () => {
-    const days = props.preferences.defaultTimeRangeDays
-    const { start, end } = getRollingDateRange(days)
-    setFilters({
-      ...buildDefaultDashboardFilters(props.preferences),
-      start_timestamp: start,
-      end_timestamp: end,
-    })
-    setSelectedRange(days)
-    props.onReset()
+    // Reset applies the saved defaults, so a saved "1 Year" still has to
+    // respect the site's log cap. Applying them through `onFilterChange` is
+    // what makes the reset stick: the old parent-owned reset rebuilt the range
+    // from the unclamped preference and overwrote the clamp.
+    props.onFilterChange(
+      buildDefaultDashboardFilters(props.preferences, maxDays)
+    )
     setOpen(false)
   }
 
@@ -155,7 +160,11 @@ export function ModelsFilter(props: ModelsFilterProps) {
     }
   }
 
-  const handleQuickRange = (days: number) => {
+  const handleQuickRange = (presetDays: number) => {
+    // Ask for at most what the backend accepts; the preset stays selected so
+    // the reader sees which button they pressed, and the button title states
+    // the cap.
+    const days = clampRangeDays(presetDays, maxDays)
     const { start, end } = getRollingDateRange(days)
 
     setFilters((prev) => ({
@@ -164,7 +173,7 @@ export function ModelsFilter(props: ModelsFilterProps) {
       end_timestamp: end,
       time_granularity: granularityForRangeDays(days),
     }))
-    setSelectedRange(days)
+    setSelectedRange(presetDays)
   }
 
   return (
@@ -207,22 +216,35 @@ export function ModelsFilter(props: ModelsFilterProps) {
               {t('Quick Range')}
             </Label>
             <div className='grid grid-cols-2 gap-2 sm:flex'>
-              {TIME_RANGE_PRESETS.map((range) => (
-                <Button
-                  key={range.days}
-                  type='button'
-                  size='sm'
-                  variant={selectedRange === range.days ? 'default' : 'outline'}
-                  onClick={() => handleQuickRange(range.days)}
-                  className={cn(
-                    'flex-1',
-                    selectedRange === range.days &&
-                      'ring-ring ring-2 ring-offset-2'
-                  )}
-                >
-                  {t(range.label)}
-                </Button>
-              ))}
+              {TIME_RANGE_PRESETS.map((range) => {
+                const days = clampRangeDays(range.days, maxDays)
+                const clamped = days !== range.days
+                return (
+                  <Button
+                    key={range.days}
+                    type='button'
+                    size='sm'
+                    variant={
+                      selectedRange === range.days ? 'default' : 'outline'
+                    }
+                    onClick={() => handleQuickRange(range.days)}
+                    title={
+                      clamped
+                        ? t('The time range cannot exceed {{days}} days', {
+                            days,
+                          })
+                        : undefined
+                    }
+                    className={cn(
+                      'flex-1',
+                      selectedRange === range.days &&
+                        'ring-ring ring-2 ring-offset-2'
+                    )}
+                  >
+                    {t(range.label)}
+                  </Button>
+                )
+              })}
             </div>
           </div>
 

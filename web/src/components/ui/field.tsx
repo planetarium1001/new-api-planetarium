@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { cva, type VariantProps } from 'class-variance-authority'
 import { useMemo } from 'react'
 
+import { DividerLabel } from '@/components/ui/divider-label'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
@@ -159,6 +160,26 @@ function FieldDescription({ className, ...props }: React.ComponentProps<'p'>) {
   )
 }
 
+/**
+ * A rule between field groups.
+ *
+ * With a label it delegates to `DividerLabel`, so the text is framed by two
+ * hairlines instead of being painted on an opaque chip: the chip's fill could
+ * only ever match one host surface, and `--background` is darker than
+ * `--card`/`--popover` on 11 of the 12 flavors (Latte is the counter example).
+ * Without a label there is nothing to frame, so the plain `Separator` stays.
+ *
+ * The label typography is passed in explicitly rather than inherited from
+ * `DividerLabel`'s default: that default is the 12px uppercase section-label
+ * recipe the model filter dialog wants, while this separator has always read as
+ * body text — it inherits the field group's `text-sm` and is never uppercased.
+ * Stating it here keeps the shared primitive's default from silently retyping
+ * every field-group divider.
+ *
+ * The former `data-slot='field-separator-content'` chip is gone with the chip
+ * itself; `data-content` on this element still marks "has a label", and nothing
+ * in the tree targeted the removed slot.
+ */
 function FieldSeparator({
   children,
   className,
@@ -176,14 +197,15 @@ function FieldSeparator({
       )}
       {...props}
     >
-      <Separator className='absolute inset-0 top-1/2' />
-      {children && (
-        <span
-          className='bg-background text-muted-foreground relative mx-auto block w-fit px-2'
-          data-slot='field-separator-content'
+      {children ? (
+        <DividerLabel
+          className='h-full'
+          labelClassName='text-sm normal-case tracking-normal'
         >
           {children}
-        </span>
+        </DividerLabel>
+      ) : (
+        <Separator className='absolute inset-0 top-1/2' />
       )}
     </div>
   )

@@ -51,6 +51,56 @@ const SERVICE_DOT_CLASSES: Record<OverviewServiceState, string> = {
   unavailable: 'bg-destructive-ink',
 }
 
+/**
+ * Text tone paired with each dot fill. `.pl-live-dot__halo` paints
+ * `background: currentColor`, so the wrapper's `text-*` decides the halo colour;
+ * without it the halo would inherit the muted date row and read as a grey smudge
+ * instead of the success ink.
+ */
+const SERVICE_DOT_TONES: Record<OverviewServiceState, string> = {
+  loading: 'text-muted-foreground',
+  operational: 'text-success-ink',
+  unavailable: 'text-destructive-ink',
+}
+
+/**
+ * The service dot. Only "Service operational" breathes: the halo is the live
+ * cue, so a checking or unavailable dot stays one static dot and never claims
+ * the service is up. The halo reuses the welcome card's `.pl-live-dot` beacon
+ * (theme tokens + reduced-motion fallback), it is not a second animation.
+ */
+function ServiceStatusDot(props: { state: OverviewServiceState }) {
+  if (props.state !== 'operational') {
+    return (
+      <span
+        className={cn(
+          'size-1.5 rounded-full',
+          SERVICE_DOT_CLASSES[props.state]
+        )}
+        aria-hidden='true'
+      />
+    )
+  }
+
+  return (
+    <span
+      className={cn(
+        'pl-live-dot relative flex size-1.5',
+        SERVICE_DOT_TONES[props.state]
+      )}
+      aria-hidden='true'
+    >
+      <span className='pl-live-dot__halo absolute inset-0 rounded-full' />
+      <span
+        className={cn(
+          'relative inline-flex size-1.5 rounded-full',
+          SERVICE_DOT_CLASSES[props.state]
+        )}
+      />
+    </span>
+  )
+}
+
 function formatHeaderDate(date: Date, locale?: string): string {
   const formatted = new Intl.DateTimeFormat(locale, {
     year: 'numeric',
@@ -99,13 +149,7 @@ export function OverviewHeader(props: OverviewHeaderProps) {
           <time dateTime={now.toISOString()}>{date}</time>
           <span aria-hidden='true'>·</span>
           <span className='inline-flex items-center gap-1.5' role='status'>
-            <span
-              className={cn(
-                'size-1.5 rounded-full',
-                SERVICE_DOT_CLASSES[props.serviceState]
-              )}
-              aria-hidden='true'
-            />
+            <ServiceStatusDot state={props.serviceState} />
             {t(SERVICE_STATE_KEYS[props.serviceState])}
           </span>
         </div>

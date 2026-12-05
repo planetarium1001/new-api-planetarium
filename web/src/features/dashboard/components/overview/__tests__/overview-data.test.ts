@@ -21,6 +21,8 @@ import { describe, expect, it } from 'vitest'
 import type { QuotaDataItem } from '@/features/dashboard/types'
 
 import {
+  OVERVIEW_RANGES,
+  OVERVIEW_RANGE_LABEL_KEYS,
   buildModelDistribution,
   buildTrendSeries,
   buildUsageSparkline,
@@ -49,13 +51,29 @@ function row(overrides: Partial<QuotaDataItem> = {}): QuotaDataItem {
 }
 
 describe('overview range helpers', () => {
-  it('maps the three ranges to their day spans and default granularity', () => {
+  it('maps the four ranges to their day spans and default granularity', () => {
     expect(getOverviewRangeDays('today')).toBe(1)
     expect(getOverviewRangeDays('7d')).toBe(7)
     expect(getOverviewRangeDays('30d')).toBe(30)
+    expect(getOverviewRangeDays('1y')).toBe(365)
     expect(getDefaultGranularity('today')).toBe('hour')
     expect(getDefaultGranularity('7d')).toBe('day')
     expect(getDefaultGranularity('30d')).toBe('day')
+    // A year of hourly points would be unreadable, so the longest range still
+    // reads per day.
+    expect(getDefaultGranularity('1y')).toBe('day')
+  })
+
+  it('offers one day, one week, one month and one year in that order', () => {
+    expect(OVERVIEW_RANGES).toEqual(['today', '7d', '30d', '1y'])
+    // The one-day range is a rolling 24-hour window, so its label says "1 Day"
+    // rather than promising a calendar day ("Today").
+    expect(OVERVIEW_RANGE_LABEL_KEYS).toEqual({
+      today: '1 Day',
+      '7d': '7 Days',
+      '30d': '30 Days',
+      '1y': '1 Year',
+    })
   })
 
   it('returns local midnight for the today start', () => {

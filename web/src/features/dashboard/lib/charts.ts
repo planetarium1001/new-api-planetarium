@@ -91,7 +91,7 @@ const DUAL_BAR_MIN_WIDTH = 4
 const DUAL_BAR_GAP_IN_GROUP = 2
 
 /** The dual consumption chart plots exactly two subjects: amount and tokens. */
-const CONSUMPTION_DUAL_SERIES_COUNT = 2
+export const CONSUMPTION_DUAL_SERIES_COUNT = 2
 
 type TFunction = (key: string) => string
 type TooltipLineItem = {

@@ -155,9 +155,14 @@ export function StatTile(props: StatTileProps) {
               {props.badge}
             </span>
           )}
-          <span className='text-muted-foreground line-clamp-1 min-w-0 text-[11px]'>
-            {props.note}
-          </span>
+          {/* No footnote, no node: an always-rendered empty span still occupies a
+           * flex slot, so its `gap-x-2` and a wrapped `gap-y-1` row leave dead
+           * space beside the chip on tiles that have no footnote. */}
+          {props.note != null && (
+            <span className='text-muted-foreground line-clamp-1 min-w-0 text-[11px]'>
+              {props.note}
+            </span>
+          )}
         </div>
         {props.sparkline != null && !props.loading && !props.error && (
           <StatSparkline values={props.sparkline} />

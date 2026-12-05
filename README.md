@@ -50,7 +50,7 @@ docker run -d --name new-api -p 3000:3000 -v new-api-data:/data new-api:local
 
 This project is licensed under the [GNU Affero General Public License v3.0](LICENSE). The
 corresponding source for this version is the tag tree
-[planetarium/v0.1.0-rc.6](https://github.com/planetarium1001/new-api-planetarium/tree/planetarium/v0.1.0-rc.6).
+[planetarium/v0.1.0-rc.7](https://github.com/planetarium1001/new-api-planetarium/tree/planetarium/v0.1.0-rc.7).
 [`NOTICE`](NOTICE) reproduces the upstream notice verbatim, including the additional terms under
 AGPLv3 Section 7 and the attribution; it must not be edited or removed. Upstream documentation is
 mirrored in [`upstream/`](upstream/README.md) byte for byte from the baseline above. The project

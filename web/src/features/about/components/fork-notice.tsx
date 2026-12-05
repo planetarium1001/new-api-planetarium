@@ -29,15 +29,15 @@ const ONE_API_AUTHOR_URL = 'https://github.com/songquanpeng'
  * Corresponding Source entry (AGPL-3.0 §13, PRD ac-10).
  *
  * Pins the release tag of the published source snapshot. The visible short
- * version (`0.1.0-rc.6`) is what people read; the exact running string from
- * `/api/status` (`v0.1.0-rc.6+up.080997b`, falling back to the release tag) is
+ * version (`0.1.0-rc.7`) is what people read; the exact running string from
+ * `/api/status` (`v0.1.0-rc.7+up.080997b`, falling back to the release tag) is
  * kept beside it as small machine text and on `data-source-version`, so the
  * page, the footer and the source tag can be compared directly.
  * `check-license-surfaces.mjs` asserts the tag matches `PLANETARIUM_VERSION`.
  */
 const PLANETARIUM_SOURCE_URL =
-  'https://github.com/planetarium1001/new-api-planetarium/tree/planetarium/v0.1.0-rc.6'
-const PLANETARIUM_RELEASE_VERSION = 'v0.1.0-rc.6'
+  'https://github.com/planetarium1001/new-api-planetarium/tree/planetarium/v0.1.0-rc.7'
+const PLANETARIUM_RELEASE_VERSION = 'v0.1.0-rc.7'
 
 /**
  * Upstream NOTICE §7(b) requires this exact English sentence to stay visible in
@@ -52,7 +52,7 @@ const UPSTREAM_LINK_CLASS =
   'text-primary font-medium underline-offset-4 hover:underline'
 
 interface ForkNoticeProps {
-  /** Running version from `/api/status`, e.g. `v0.1.0-rc.6+up.080997b`. */
+  /** Running version from `/api/status`, e.g. `v0.1.0-rc.7+up.080997b`. */
   runtimeVersion?: string
 }
 
@@ -66,7 +66,7 @@ function formatReleaseVersion(raw: string | undefined): string {
 }
 
 /**
- * `v0.1.0-rc.6+up.080997b` → `0.1.0-rc.6`: the release form people read, with
+ * `v0.1.0-rc.7+up.080997b` → `0.1.0-rc.7`: the release form people read, with
  * the `v` prefix and the `+up.<baseline>` build metadata removed.
  */
 function formatShortVersion(version: string): string {

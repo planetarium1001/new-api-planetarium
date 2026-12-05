@@ -301,9 +301,10 @@ For commercial licensing, please contact support@quantumnous.com
   --panel-pad-b: 1rem;
   --card-gap: 0.75rem;
   --stat-figure-family: var(--font-ui-sans);
-  /* Logo champagne-gold accent. Only the two Terracotta flavors override it; the
-   * default keeps every other flavor on the warm brand gold instead of an
-   * undefined token. */
+  /* Logo champagne-gold accent. Every flavor in `theme-presets.css` declares its
+   * own (its palette's yellow, or the Planetarium brand gold); this default only
+   * covers a document that has not resolved a flavor yet, so the token is never
+   * undefined. */
   --logo-accent: #a8844e;
   /* Status inks — generic light default; the twelve flavor blocks in
    * `theme-presets.css` refine each one from its own palette. */

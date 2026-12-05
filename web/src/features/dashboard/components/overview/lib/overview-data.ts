@@ -29,33 +29,46 @@ import type { QuotaDataItem } from '@/features/dashboard/types'
  */
 import { formatChartTime, toStartOfDay } from '@/lib/time'
 
-export type OverviewRange = 'today' | '7d' | '30d'
+export type OverviewRange = 'today' | '7d' | '30d' | '1y'
 export type OverviewGranularity = 'hour' | 'day'
 export type OverviewBreakdown = 'model' | 'total'
 /** How the usage trend draws its series; the area reading is the default. */
 export type TrendChartType = 'area' | 'bar'
 export type OverviewMeasure = 'tokens' | 'quota'
 
-export const OVERVIEW_RANGES = ['today', '7d', '30d'] as const
+export const OVERVIEW_RANGES = ['today', '7d', '30d', '1y'] as const
 
 export const OVERVIEW_RANGE_DAYS: Record<OverviewRange, number> = {
   today: 1,
   '7d': 7,
   '30d': 30,
+  '1y': 365,
 }
 
-/** i18n keys for the range switch; values are English source strings. */
+/**
+ * i18n keys for the range switch; values are English source strings.
+ *
+ * The one-day range is a rolling 24-hour window (`computeTimeRange(1)` ends at
+ * now, not at local midnight), so it is labelled "1 Day" instead of "Today" —
+ * the old copy promised a calendar day the query never asked for.
+ */
 export const OVERVIEW_RANGE_LABEL_KEYS: Record<OverviewRange, string> = {
-  today: 'Today',
+  today: '1 Day',
   '7d': '7 Days',
   '30d': '30 Days',
+  '1y': '1 Year',
 }
 
 export function getOverviewRangeDays(range: OverviewRange): number {
   return OVERVIEW_RANGE_DAYS[range]
 }
 
-/** Today shows hourly buckets; week/month ranges are easier to read per day. */
+/**
+ * The one-day range shows hourly buckets; every longer range reads per day.
+ *
+ * A month or a year per day is still readable, so the extra `week` bucket is
+ * not used here.
+ */
 export function getDefaultGranularity(
   range: OverviewRange
 ): OverviewGranularity {

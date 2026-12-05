@@ -21,7 +21,7 @@ import { AreaChart, BarChart3, WalletCards } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { ChartLegend } from '@/components/chart-legend'
+import { ChartLegend, ChartLegendKey } from '@/components/chart-legend'
 import { IconBadge } from '@/components/ui/icon-badge'
 import {
   SEGMENTED_PILL_CLASS,
@@ -44,6 +44,7 @@ import {
   processChartData,
   useDashboardChartLegend,
 } from '@/features/dashboard/lib'
+import { CONSUMPTION_DUAL_SERIES_COUNT } from '@/features/dashboard/lib/charts'
 import type {
   ConsumptionDistributionChartType,
   ConsumptionDistributionMetric,
@@ -59,9 +60,6 @@ import { VCHART_OPTION } from '@/lib/vchart'
 let themeManagerPromise: Promise<
   (typeof import('@visactor/vchart'))['ThemeManager']
 > | null = null
-
-/** The dual subject plots exactly two series: the amount and the Tokens. */
-const DUAL_SUBJECT_COLORS = 2
 
 /**
  * Fixed widths of the two card-head pill groups (PRD ac-12).
@@ -125,49 +123,6 @@ function resolveDefaultMetric(
 ): ConsumptionDistributionMetric {
   return normalizeMetric(
     fallback ?? getSavedChartPreferences().consumptionDistributionMetric
-  )
-}
-
-/**
- * Two static dots explain the dual subject: the model legend cannot be reused,
- * because the dual data blocks carry no `Model` field and filtering by model
- * would empty both total series.
- */
-function DualSubjectKey(props: {
-  colors: string[]
-  amountTotal: string
-  tokensTotal: string
-}) {
-  const { t } = useTranslation()
-
-  return (
-    <div
-      data-slot='consumption-dual-key'
-      className='flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1'
-    >
-      <span className='flex items-center gap-1.5'>
-        <span
-          aria-hidden='true'
-          className='size-2 shrink-0 rounded-full'
-          style={{ backgroundColor: props.colors[0] }}
-        />
-        <span className='text-muted-foreground text-xs'>{t('Amount')}</span>
-        <span className='font-mono text-xs font-semibold tabular-nums'>
-          {props.amountTotal}
-        </span>
-      </span>
-      <span className='flex items-center gap-1.5'>
-        <span
-          aria-hidden='true'
-          className='size-2 shrink-0 rounded-full'
-          style={{ backgroundColor: props.colors[1] }}
-        />
-        <span className='text-muted-foreground text-xs'>{t('Tokens')}</span>
-        <span className='font-mono text-xs font-semibold tabular-nums'>
-          {props.tokensTotal}
-        </span>
-      </span>
-    </div>
   )
 }
 
@@ -276,7 +231,7 @@ export function ConsumptionDistributionChart(
       ? chartData.totalTokensDisplay
       : chartData.totalQuotaDisplay
   const dualColors = getDashboardChartColors(
-    DUAL_SUBJECT_COLORS,
+    CONSUMPTION_DUAL_SERIES_COUNT,
     palette ?? undefined
   )
   const specType = typeof spec?.type === 'string' ? spec.type : chartType
@@ -303,13 +258,9 @@ export function ConsumptionDistributionChart(
             <WalletCards />
           </IconBadge>
           <div className='text-sm font-semibold'>{t('Quota Distribution')}</div>
-          {isDual ? (
-            <DualSubjectKey
-              colors={dualColors}
-              amountTotal={chartData.totalQuotaDisplay}
-              tokensTotal={chartData.totalTokensDisplay}
-            />
-          ) : (
+          {/* 双指标的科目说明已移入画布上方的图例槽位（与单指标的模型图例同址），
+              卡头因此只留图标与标题，不再放第二套色点。 */}
+          {!isDual && (
             <span
               data-slot='consumption-total'
               className='text-muted-foreground text-xs'
@@ -378,16 +329,40 @@ export function ConsumptionDistributionChart(
         </div>
       </div>
 
-      {/* 图例在画布外：VChart 内置 legend 已关闭，交由共享 ChartLegend 过滤系列。
-          双指标没有模型细分，卡头改用两枚静态色点说明科目。 */}
-      {!isDual && legend.items.length > 0 && (
-        <div className='px-2 pt-1.5 sm:px-4 sm:pt-2'>
-          <ChartLegend
-            items={legend.items}
-            selected={legend.selected}
-            onToggle={legend.toggle}
-            ariaLabel={t('Models')}
-          />
+      {/* 图例在画布外：VChart 内置 legend 已关闭。单指标交给共享 ChartLegend
+          过滤模型系列；双指标没有模型细分，用静态科目图例说明两条曲线。
+          两种模式共用同一个槽位（同一 DOM 节点、同一 padding），切换指标时图例
+          不跳位；没有可展示的系列时（加载 / 空数据）槽位仍不占位。 */}
+      {(isDual || legend.items.length > 0) && (
+        <div
+          data-slot='chart-legend-slot'
+          className='px-2 pt-1.5 sm:px-4 sm:pt-2'
+        >
+          {isDual ? (
+            <ChartLegendKey
+              dataSlot='consumption-dual-key'
+              ariaLabel={t('Series')}
+              items={[
+                {
+                  name: t('Amount'),
+                  color: dualColors[0],
+                  value: chartData.totalQuotaDisplay,
+                },
+                {
+                  name: t('Tokens'),
+                  color: dualColors[1],
+                  value: chartData.totalTokensDisplay,
+                },
+              ]}
+            />
+          ) : (
+            <ChartLegend
+              items={legend.items}
+              selected={legend.selected}
+              onToggle={legend.toggle}
+              ariaLabel={t('Models')}
+            />
+          )}
         </div>
       )}
 

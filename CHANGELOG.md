@@ -1,3 +1,69 @@
+## 0.1.0-rc.7 — 2026-12-05
+
+This repository is a modified version of [new-api](https://github.com/QuantumNous/new-api).
+It is based on upstream commit `080997bf237508908ceac2f95b4721daa5c06b4e` (2026-12-03); the changes
+described here were made on 2026-12-05 and are released as source tag
+[`planetarium/v0.1.0-rc.7`](https://github.com/planetarium1001/new-api-planetarium/tree/planetarium/v0.1.0-rc.7).
+This notice is given under AGPL-3.0 §5(a); the upstream `NOTICE` and its Section 7
+additional terms are reproduced verbatim in [`NOTICE`](NOTICE).
+
+The upstream baseline is unchanged from the previous release. Every change in this release is in the
+`web/` frontend and the theme system; there is no backend behaviour change.
+
+### Dual-subject legend for the quota-distribution chart
+
+When both the amount and the token subject are pressed, the subject legend now renders in the same
+legend slot above the canvas that the per-model legend uses for a single subject. A new
+non-interactive `ChartLegendKey` was added: `ChartLegend` requires `selected`/`onToggle` and renders
+buttons because it filters series, and a subject key has nothing to toggle.
+
+### Unified date granularity
+
+The workbench range switch is now `1 day / 7 days / 30 days / 1 year` (the old `Today` label became
+`1 day`), and the model filter's quick ranges are `1 / 7 / 30 / 365 days` (14 and 29 days removed).
+Both request paths clamp the span to the site's `log_max_range_days` from `/api/status`, so a lowered
+cap can no longer produce a request the backend refuses with HTTP 400.
+
+### Divider labels
+
+A new `DividerLabel` (text centred between two hairlines, no fill) replaces the `bg-background` chips
+in `FieldSeparator`, the OAuth divider and the model filter's section dividers. The old pattern only
+looks right when the label's fill matches the surface behind it, and on a `bg-popover` dialog it left a
+rectangle darker than its container.
+
+### Sankey label spacing
+
+`label.offset` is now set explicitly to 12px. VChart hardcodes the Sankey label offset to 0, and
+`position: 'outside'` falls back to `left` for the last stage, which glued the text to the node bar.
+
+### Theme families remapped from their official palettes
+
+The Catppuccin and Tokyo Night flavours now declare their surface stack per flavour from their own
+official palettes (crust/base/surface0-2 and bg/bg_highlight/terminal_black) instead of sharing one
+`color-mix` derivation. Tokyo Night's signature accent moved from magenta to its official blue, with
+`--chart-2` taking the magenta, mirroring Catppuccin's mauve-to-blue. The four families now occupy
+non-overlapping `--primary` hue windows. The terracotta light flavour had its L* ladder flattened and
+its `--surface-2/3` inverted; its `--info` role was a gold-brown and is now a blue-teal. All twelve
+flavours declare their own `--logo-accent` (ten of them used to fall back to terracotta's gold).
+
+The palette gate (`check-theme-flavors.mjs`) gained eight contracts: semantic-role contrast,
+`--info`-to-`--warning` separation, family hue windows, first-frame canvas parity, accent-foreground
+contrast, hairline legibility, monotonic surface ladders, and plate/header text contrast.
+
+### Profile page
+
+The right rail holds two conditional cards (the check-in calendar and the sidebar module settings).
+When both are absent — a root account, or a site with check-in disabled — the grid no longer reserves
+the ~360px column.
+
+### Workbench KPIs
+
+On the "Today's requests" tile the value is today's count while the badge is the account's lifetime
+`request_count`; the redundant "since midnight" note was removed from that tile so the two scopes no
+longer read as a contradiction. The service-status dot now uses the same breathing beacon as the
+auto-refresh dot, and only while the service is operational (the unavailable and checking states keep a
+static dot).
+
 ## 0.1.0-rc.6 — 2026-12-04
 
 This repository is a modified version of [new-api](https://github.com/QuantumNous/new-api).

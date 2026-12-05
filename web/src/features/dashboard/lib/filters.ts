@@ -34,6 +34,8 @@ import type {
 } from '@/features/dashboard/types'
 import { getRollingDateRange, type TimeGranularity } from '@/lib/time'
 
+import { clampRangeDays } from './range-clamp'
+
 function isTimeGranularity(value: unknown): value is TimeGranularity {
   return value === 'hour' || value === 'day' || value === 'week'
 }
@@ -147,20 +149,76 @@ export function saveChartPreferences(
   )
 }
 
-export function getDefaultDays(granularity?: TimeGranularity): number {
-  if (!granularity) return getSavedChartPreferences().defaultTimeRangeDays
-  return TIME_RANGE_BY_GRANULARITY[getSavedGranularity(granularity)]
+/**
+ * Default day span for a picker, clamped to the site's log cap.
+ *
+ * Without a `granularity` the saved default span is used; with one the app's
+ * range<->granularity pairing decides. Either way the span is clamped, because
+ * the backend answers a longer `start_timestamp` with a 400 (ac-5).
+ */
+export function getDefaultDays(
+  granularity?: TimeGranularity,
+  maxRangeDays?: number | null
+): number {
+  if (!granularity) {
+    return clampRangeDays(
+      getSavedChartPreferences().defaultTimeRangeDays,
+      maxRangeDays
+    )
+  }
+  return clampRangeDays(
+    TIME_RANGE_BY_GRANULARITY[getSavedGranularity(granularity)],
+    maxRangeDays
+  )
 }
 
+/**
+ * The dashboard's opening range: the saved default, clamped to the log cap.
+ *
+ * Passing no cap keeps the previous behaviour (a 365-day ceiling), so every
+ * caller that has not read `/api/status` still asks for at most what the
+ * backend accepts.
+ */
 export function buildDefaultDashboardFilters(
-  preferences: DashboardChartPreferences = getSavedChartPreferences()
+  preferences: DashboardChartPreferences = getSavedChartPreferences(),
+  maxRangeDays?: number | null
 ): DashboardFilters {
-  const { start, end } = getRollingDateRange(preferences.defaultTimeRangeDays)
+  const days = clampRangeDays(preferences.defaultTimeRangeDays, maxRangeDays)
+  const { start, end } = getRollingDateRange(days)
   return {
     ...EMPTY_DASHBOARD_FILTERS,
     start_timestamp: start,
     end_timestamp: end,
     time_granularity: preferences.defaultTimeGranularity,
+  }
+}
+
+/**
+ * Re-clamp an already-built range to the site's log cap.
+ *
+ * `/api/status` resolves after the first render, so the opening filters can
+ * still span the 365-day fallback when the cap turns out to be smaller. The
+ * clamped range keeps its end — the reader keeps looking at "now" — and the
+ * function returns the same object when the range already fits, so a caller
+ * can hand the result straight to `setState` without an extra render.
+ */
+export function clampFiltersToMaxRange(
+  filters: DashboardFilters,
+  maxRangeDays?: number | null
+): DashboardFilters {
+  const start = filters.start_timestamp
+  const end = filters.end_timestamp
+  if (!start || !end) return filters
+
+  const days = (end.getTime() - start.getTime()) / 86_400_000
+  const clampedDays = clampRangeDays(days, maxRangeDays)
+  if (clampedDays >= days) return filters
+
+  const clampedRange = getRollingDateRange(clampedDays, end)
+  return {
+    ...filters,
+    start_timestamp: clampedRange.start,
+    end_timestamp: clampedRange.end,
   }
 }
 

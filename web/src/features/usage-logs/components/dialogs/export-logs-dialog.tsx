@@ -24,6 +24,7 @@ import { toast } from 'sonner'
 
 import { Dialog } from '@/components/dialog'
 import { Button } from '@/components/ui/button'
+import { DEFAULT_MAX_RANGE_DAYS } from '@/features/dashboard/lib/range-clamp'
 import { useStatus } from '@/hooks/use-status'
 import dayjs from '@/lib/dayjs'
 import { handleServerError } from '@/lib/handle-server-error'
@@ -41,7 +42,6 @@ import { useLogsViewScope } from '../usage-logs-provider'
 
 const route = getRouteApi('/_authenticated/usage-logs/$section')
 const DAY_MS = 24 * 60 * 60 * 1000
-const DEFAULT_MAX_RANGE_DAYS = 365
 
 /**
  * Export button for the common logs page. It asks for the time range, then
@@ -60,6 +60,8 @@ export function ExportLogsDialog() {
 
   if (!canManageScope && status?.log_export_enabled === false) return null
 
+  // One source for the backend's default `MaxRangeDays`: the dashboard pickers
+  // clamp their ranges with the same constant, so this dialog cannot drift.
   const maxDays = status?.log_max_range_days || DEFAULT_MAX_RANGE_DAYS
   const startMs = range.start?.getTime()
   const endMs = range.end?.getTime()

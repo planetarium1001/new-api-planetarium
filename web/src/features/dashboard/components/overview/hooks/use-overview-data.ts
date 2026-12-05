@@ -28,6 +28,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { useQuery } from '@tanstack/react-query'
 
 import { getUserQuotaDates, getUptimeStatus } from '@/features/dashboard/api'
+import { clampRangeDays } from '@/features/dashboard/lib'
 import { getApiKeys } from '@/features/keys/api'
 import {
   getDashboardPerfMetricsSummary,
@@ -40,6 +41,7 @@ import {
   getUserLogStats,
 } from '@/features/usage-logs/api'
 import type { UsageLog } from '@/features/usage-logs/data/schema'
+import { useStatus } from '@/hooks/use-status'
 import { requireServerSuccess } from '@/lib/server-error-message'
 import { computeTimeRange } from '@/lib/time'
 
@@ -56,34 +58,79 @@ function roleScope(isAdmin: boolean): 'admin' | 'user' {
   return isAdmin ? 'admin' : 'user'
 }
 
-/** Query keys from design §E; exported so tests can assert the contract. */
+/**
+ * Query keys from design §E; exported so tests can assert the contract.
+ *
+ * The clamped day span is part of every range-scoped key: `/api/status` may
+ * report a smaller `log_max_range_days` after the first render, and the key has
+ * to change with it so the panel refetches the range the backend accepts
+ * instead of keeping the 365-day fallback that would be rejected with a 400.
+ * The default is the range's own span, which is what a call without a cap uses.
+ */
 export const overviewQueryKeys = {
-  usage: (range: OverviewRange, granularity: OverviewGranularity) =>
-    [OVERVIEW_KEY, OVERVIEW_SCOPE, 'usage', range, granularity] as const,
+  usage: (
+    range: OverviewRange,
+    granularity: OverviewGranularity,
+    rangeDays: number = getOverviewRangeDays(range)
+  ) =>
+    [
+      OVERVIEW_KEY,
+      OVERVIEW_SCOPE,
+      'usage',
+      range,
+      granularity,
+      rangeDays,
+    ] as const,
   perf: (isAdmin: boolean) =>
     [OVERVIEW_KEY, OVERVIEW_SCOPE, 'perf', roleScope(isAdmin), 24] as const,
-  logStats: (isAdmin: boolean, range: OverviewRange) =>
+  logStats: (
+    isAdmin: boolean,
+    range: OverviewRange,
+    rangeDays: number = getOverviewRangeDays(range)
+  ) =>
     [
       OVERVIEW_KEY,
       OVERVIEW_SCOPE,
       'log-stats',
       roleScope(isAdmin),
       range,
+      rangeDays,
     ] as const,
-  recentLogs: (isAdmin: boolean, range: OverviewRange) =>
+  recentLogs: (
+    isAdmin: boolean,
+    range: OverviewRange,
+    rangeDays: number = getOverviewRangeDays(range)
+  ) =>
     [
       OVERVIEW_KEY,
       OVERVIEW_SCOPE,
       'recent-logs',
       roleScope(isAdmin),
       range,
+      rangeDays,
     ] as const,
   keys: () => [OVERVIEW_KEY, OVERVIEW_SCOPE, 'keys'] as const,
   uptime: () => [OVERVIEW_KEY, OVERVIEW_SCOPE, 'uptime'] as const,
 }
 
-function getRangeParams(range: OverviewRange) {
-  return computeTimeRange(getOverviewRangeDays(range))
+/**
+ * `log_max_range_days` from the shared `/api/status` query.
+ *
+ * `null` means "no usable cap reported yet"; `clampRangeDays` then falls back
+ * to the 365-day backend default instead of sending an unclamped range.
+ */
+function useLogMaxRangeDays(): number | null {
+  const { status } = useStatus()
+  return status?.log_max_range_days ?? null
+}
+
+/** Day span the backend accepts for `range`; see `clampRangeDays`. */
+function getRangeDays(range: OverviewRange, maxDays?: number | null): number {
+  return clampRangeDays(getOverviewRangeDays(range), maxDays)
+}
+
+function getRangeParams(range: OverviewRange, maxDays?: number | null) {
+  return computeTimeRange(getRangeDays(range, maxDays))
 }
 
 export interface OverviewDataArgs {
@@ -100,13 +147,16 @@ export interface OverviewDataArgs {
  * range swaps the cache entry instead of re-reading a stale one.
  */
 export function useOverviewUsage(args: OverviewDataArgs) {
+  const maxDays = useLogMaxRangeDays()
+  const rangeDays = getRangeDays(args.range, maxDays)
+
   return useQuery({
-    queryKey: overviewQueryKeys.usage(args.range, args.granularity),
+    queryKey: overviewQueryKeys.usage(args.range, args.granularity, rangeDays),
     queryFn: async () =>
       requireServerSuccess(
         await getUserQuotaDates(
           {
-            ...getRangeParams(args.range),
+            ...getRangeParams(args.range, maxDays),
             default_time: args.granularity,
           },
           args.isAdmin
@@ -142,10 +192,13 @@ export function useOverviewPerformance(isAdmin: boolean) {
  * range peak from the usage buckets instead.
  */
 export function useOverviewLogStats(args: OverviewDataArgs) {
+  const maxDays = useLogMaxRangeDays()
+  const rangeDays = getRangeDays(args.range, maxDays)
+
   return useQuery({
-    queryKey: overviewQueryKeys.logStats(args.isAdmin, args.range),
+    queryKey: overviewQueryKeys.logStats(args.isAdmin, args.range, rangeDays),
     queryFn: async () => {
-      const params = { ...getRangeParams(args.range), type: 2 }
+      const params = { ...getRangeParams(args.range, maxDays), type: 2 }
       const response = args.isAdmin
         ? await getLogStats(params)
         : await getUserLogStats(params)
@@ -164,10 +217,17 @@ export function useOverviewLogStats(args: OverviewDataArgs) {
  * merged by time, because one log query can only filter a single type.
  */
 export function useOverviewRecentLogs(args: OverviewDataArgs) {
+  const maxDays = useLogMaxRangeDays()
+  const rangeDays = getRangeDays(args.range, maxDays)
+
   return useQuery({
-    queryKey: overviewQueryKeys.recentLogs(args.isAdmin, args.range),
+    queryKey: overviewQueryKeys.recentLogs(args.isAdmin, args.range, rangeDays),
     queryFn: async () => {
-      const params = { ...getRangeParams(args.range), p: 1, page_size: 5 }
+      const params = {
+        ...getRangeParams(args.range, maxDays),
+        p: 1,
+        page_size: 5,
+      }
       const [consumed, failed] = await Promise.all([
         args.isAdmin
           ? getAllLogs({ ...params, type: 2 })

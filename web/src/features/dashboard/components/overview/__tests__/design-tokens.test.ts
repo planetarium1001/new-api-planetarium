@@ -22,7 +22,7 @@ For commercial licensing, please contact support@quantumnous.com
  * or compute `color-mix()`, so the stylesheet contracts are parsed instead of
  * rendered.
  *
- * - `--radius-card` is one fixed 14px value shared by the ten flavors, and it
+ * - `--radius-card` is one fixed 14px value shared by the twelve flavors, and it
  *   must not be derived from `--radius` (a flavor or the radius preference may
  *   scale that one, which is what doubled the card corners to 28.8px).
  * - Every flavor declares the four status inks and they are mapped into
@@ -50,6 +50,8 @@ const FLAVORS = [
   'storm',
   'night',
   'moon',
+  'terracotta-day',
+  'terracotta-night',
 ] as const
 
 const INK_TOKENS = [
@@ -103,6 +105,12 @@ function parseBlocks(css: string): CssBlock[] {
   return blocks
 }
 
+/** The flavor a selector targets, e.g. `html[data-theme-flavor='latte']`. */
+function flavorOf(selector: string): string | null {
+  const match = selector.match(/data-theme-flavor='([a-z-]+)'/)
+  return match?.[1] ?? null
+}
+
 /** Merge every block that targets a flavor, later declarations winning. */
 function flavorDeclarations(
   blocks: CssBlock[],
@@ -110,8 +118,8 @@ function flavorDeclarations(
 ): Map<string, string> {
   const merged = new Map<string, string>()
   for (const block of blocks) {
-    const targetsFlavor = block.selectors.some((selector) =>
-      selector.includes(`data-theme-flavor='${flavor}'`)
+    const targetsFlavor = block.selectors.some(
+      (selector) => flavorOf(selector) === flavor
     )
     if (!targetsFlavor) continue
     for (const [property, value] of block.declarations) {
@@ -138,6 +146,30 @@ function listFiles(directory: string): string[] {
 const themeCss = stripComments(readStyle('theme.css'))
 const presetsCss = stripComments(readStyle('theme-presets.css'))
 const presetsBlocks = parseBlocks(presetsCss)
+
+describe('flavor coverage', () => {
+  it('lists exactly the flavors the stylesheet declares', () => {
+    // Drift guard: `FLAVORS` is a hand-written fixture, so a flavor added to
+    // `theme-presets.css` without a line here would silently skip every
+    // per-flavor contract below — the Terracotta pair did exactly that (ac-7).
+    const declared = new Set(
+      presetsBlocks.flatMap((block) =>
+        block.selectors
+          .map((selector) => flavorOf(selector))
+          .filter((flavor): flavor is string => flavor !== null)
+      )
+    )
+    const listed = new Set<string>(FLAVORS)
+
+    const missing = [...declared].filter((flavor) => !listed.has(flavor)).sort()
+    const extra = [...listed].filter((flavor) => !declared.has(flavor)).sort()
+
+    expect(
+      { missing, extra },
+      `FLAVORS drifted from theme-presets.css — missing from FLAVORS: [${missing.join(', ')}]; not declared in theme-presets.css: [${extra.join(', ')}]`
+    ).toEqual({ missing: [], extra: [] })
+  })
+})
 
 describe('card radius token', () => {
   it('routes --radius-card through a flavor-scoped --card-radius', () => {

@@ -1293,6 +1293,13 @@ export function buildFlowSankeySpec(
     label: {
       visible: true,
       position: 'outside',
+      // `outside` resolves to `right` in a horizontal Sankey, but the last stage
+      // (root/admin channel) is flush with the right edge under
+      // `nodeAlign: 'justify'` and the spec sets no chart padding, so the overlap
+      // strategy falls back to `left`. VChart hardcodes the Sankey label default
+      // to `offset: 0` (vchart `component/label/util.js`, sankeyLabel), which
+      // would then glue the text to the node bar, so set the gap explicitly.
+      offset: 12,
       limit: 220,
       interactive: false,
       style: {

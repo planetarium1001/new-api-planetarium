@@ -95,7 +95,9 @@ describe('theme-color meta', () => {
   test('resolves the canvas colour of a flavor', () => {
     expect(getThemeFlavorColor('planetarium-night')).toBe('#0b0f1a')
     expect(getThemeFlavorColor('planetarium-day')).toBe('#f6f3ec')
-    expect(getThemeFlavorColor('mocha')).toBe('#1e1e2e')
+    // `swatches[0]` is the flavor's `--background`; Mocha's canvas is the
+    // Catppuccin crust, not the base card face.
+    expect(getThemeFlavorColor('mocha')).toBe('#11111b')
   })
 
   test('writes the active flavor colour to meta[name=theme-color]', () => {

@@ -22,6 +22,11 @@ export {
   type ChartLegendProps,
 } from './chart-legend'
 export {
+  ChartLegendKey,
+  type ChartLegendKeyItem,
+  type ChartLegendKeyProps,
+} from './chart-legend-key'
+export {
   resolveChartLegendSelection,
   toggleChartLegendSelection,
   useChartLegendSelection,

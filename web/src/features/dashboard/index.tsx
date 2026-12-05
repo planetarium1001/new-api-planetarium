@@ -18,7 +18,14 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import { Eye, EyeOff } from 'lucide-react'
-import { useState, useCallback, lazy, Suspense, type ReactNode } from 'react'
+import {
+  useState,
+  useCallback,
+  useMemo,
+  lazy,
+  Suspense,
+  type ReactNode,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { SectionPageLayout } from '@/components/layout'
@@ -30,6 +37,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
+import { useStatus } from '@/hooks/use-status'
 import { ROLE } from '@/lib/roles'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
@@ -46,6 +54,7 @@ import {
   getSavedGranularity,
   saveChartPreferences,
 } from './lib'
+import { clampFiltersToMaxRange } from './lib/filters'
 import {
   type DashboardSectionId,
   DASHBOARD_DEFAULT_SECTION,
@@ -252,33 +261,43 @@ export function Dashboard() {
   const userRole = useAuthStore((state) => state.auth.user?.role)
   const activeSection = (params.section ??
     DASHBOARD_DEFAULT_SECTION) as DashboardSectionId
+  // The site's log cap. Every range this page sends is clamped to it, so a
+  // site that lowered `log_max_range_days` never gets a 400 for asking longer
+  // than it accepts (ac-5).
+  const { status } = useStatus()
+  const maxRangeDays = status?.log_max_range_days ?? null
 
   const [modelData, setModelData] = useState<QuotaDataItem[]>([])
   const [dataLoading, setDataLoading] = useState(false)
   const [chartPreferences, setChartPreferences] =
     useState<DashboardChartPreferences>(() => getSavedChartPreferences())
   const [modelFilters, setModelFilters] = useState<DashboardFilters>(() =>
-    buildDefaultDashboardFilters(getSavedChartPreferences())
+    buildDefaultDashboardFilters(getSavedChartPreferences(), maxRangeDays)
   )
   const [userChartsFilters, setUserChartsFilters] = useState<UserChartsFilters>(
     () => {
       const granularity = getSavedGranularity()
       return {
         timeGranularity: granularity,
-        selectedRange: getDefaultDays(granularity),
+        selectedRange: getDefaultDays(granularity, maxRangeDays),
         topUserLimit: 10,
       }
     }
   )
   const [flowSensitiveVisible, setFlowSensitiveVisible] = useState(true)
 
+  // `/api/status` resolves after the first render on a cold start, so the
+  // defaults above can still carry the 365-day fallback. Re-clamp what the
+  // panels and the filter dialog receive, so a smaller cap refetches the
+  // accepted range and the UI shows the clamped span.
+  const appliedFilters = useMemo(
+    () => clampFiltersToMaxRange(modelFilters, maxRangeDays),
+    [modelFilters, maxRangeDays]
+  )
+
   const handleFilterChange = useCallback((filters: DashboardFilters) => {
     setModelFilters(filters)
   }, [])
-
-  const handleResetFilters = useCallback(() => {
-    setModelFilters(buildDefaultDashboardFilters(chartPreferences))
-  }, [chartPreferences])
 
   const handleDataUpdate = useCallback(
     (data: QuotaDataItem[], loading: boolean) => {
@@ -291,10 +310,10 @@ export function Dashboard() {
   const handleChartPreferencesChange = useCallback(
     (preferences: DashboardChartPreferences) => {
       setChartPreferences(preferences)
-      setModelFilters(buildDefaultDashboardFilters(preferences))
+      setModelFilters(buildDefaultDashboardFilters(preferences, maxRangeDays))
       saveChartPreferences(preferences)
     },
-    []
+    [maxRangeDays]
   )
 
   const isAdmin = Boolean(userRole && userRole >= ROLE.ADMIN)
@@ -316,9 +335,8 @@ export function Dashboard() {
         />
         <ModelsFilter
           preferences={chartPreferences}
-          currentFilters={modelFilters}
+          currentFilters={appliedFilters}
           onFilterChange={handleFilterChange}
-          onReset={handleResetFilters}
         />
       </>
     ) : null
@@ -351,9 +369,8 @@ export function Dashboard() {
         </Tooltip>
         <ModelsFilter
           preferences={chartPreferences}
-          currentFilters={modelFilters}
+          currentFilters={appliedFilters}
           onFilterChange={handleFilterChange}
-          onReset={handleResetFilters}
           titleKey='Flow Filters'
           descriptionKey='Filter the traffic flow view by time range and user.'
         />
@@ -380,7 +397,7 @@ export function Dashboard() {
           <FadeIn>
             <Suspense fallback={<LogStatCardsFallback />}>
               <LazyLogStatCards
-                filters={modelFilters}
+                filters={appliedFilters}
                 onDataUpdate={handleDataUpdate}
               />
             </Suspense>
@@ -400,7 +417,7 @@ export function Dashboard() {
                 defaultChartType={chartPreferences.consumptionDistributionChart}
                 defaultMetric={chartPreferences.consumptionDistributionMetric}
                 timeGranularity={
-                  modelFilters.time_granularity || DEFAULT_TIME_GRANULARITY
+                  appliedFilters.time_granularity || DEFAULT_TIME_GRANULARITY
                 }
               />
             </Suspense>
@@ -412,7 +429,7 @@ export function Dashboard() {
                 loading={dataLoading}
                 defaultChartTab={chartPreferences.modelAnalyticsChart}
                 timeGranularity={
-                  modelFilters.time_granularity || DEFAULT_TIME_GRANULARITY
+                  appliedFilters.time_granularity || DEFAULT_TIME_GRANULARITY
                 }
               />
             </Suspense>
@@ -433,7 +450,7 @@ export function Dashboard() {
         <FadeIn>
           <Suspense fallback={<ModelChartsFallback />}>
             <LazyFlowCharts
-              filters={modelFilters}
+              filters={appliedFilters}
               sensitiveVisible={flowSensitiveVisible}
             />
           </Suspense>

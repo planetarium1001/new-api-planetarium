@@ -184,6 +184,72 @@ describe('overview query contract', () => {
     })
   })
 
+  it('requests the one-year span with daily buckets when 1 Year is picked', async () => {
+    setOverviewUser()
+    const user = userEvent.setup()
+    const get = mockOverviewApi({
+      usage: makeUsageRows(),
+      recentLogs: [makeUsageLog()],
+      apiKeys: [{ id: 1, name: 'App key', key: 'masked', status: 1 }],
+    })
+
+    const { client } = await renderWithOverviewProviders(<OverviewDashboard />)
+    await screen.findByRole('heading', { name: 'Usage trend' })
+
+    const before = Math.floor(Date.now() / 1000)
+    await user.click(screen.getByRole('button', { name: '1 Year' }))
+
+    await waitFor(() => {
+      expect(hasQueryKey(client, overviewQueryKeys.usage('1y', 'day'))).toBe(
+        true
+      )
+      expect(hasQueryKey(client, overviewQueryKeys.logStats(false, '1y'))).toBe(
+        true
+      )
+      expect(
+        hasQueryKey(client, overviewQueryKeys.recentLogs(false, '1y'))
+      ).toBe(true)
+      expect(
+        usageRequests(get).some((params) => params.default_time === 'day')
+      ).toBe(true)
+    })
+
+    const params = findUsageParams(get, 'day')
+
+    // A year is 365 rolling days, and the end keeps the backend's one-hour
+    // buffer so the current hour is included.
+    expect(params.end_timestamp - params.start_timestamp).toBe(365 * 86_400)
+    expect(Math.abs(params.end_timestamp - (before + 3600))).toBeLessThan(120)
+  })
+
+  it('clamps the one-year request to the log cap reported by /api/status', async () => {
+    setOverviewUser()
+    const user = userEvent.setup()
+    const get = mockOverviewApi({
+      usage: makeUsageRows(),
+      recentLogs: [makeUsageLog()],
+      apiKeys: [{ id: 1, name: 'App key', key: 'masked', status: 1 }],
+      status: { log_max_range_days: 30 },
+    })
+
+    const { client } = await renderWithOverviewProviders(<OverviewDashboard />)
+    // The cap arrives with the shared status query; wait for it so the click
+    // below already sees it instead of racing the 365-day fallback.
+    await screen.findByText('Service operational')
+    await user.click(screen.getByRole('button', { name: '1 Year' }))
+
+    await waitFor(() => {
+      expect(
+        hasQueryKey(client, overviewQueryKeys.usage('1y', 'day', 30))
+      ).toBe(true)
+    })
+
+    const params = findUsageParams(get, 'day')
+
+    // The site caps the range at 30 days, so the one-year button asks for 30.
+    expect(params.end_timestamp - params.start_timestamp).toBe(30 * 86_400)
+  })
+
   it('requests uptime monitors only when the status page enables them', async () => {
     setOverviewUser()
     const get = mockOverviewApi({
@@ -204,3 +270,44 @@ describe('overview query contract', () => {
     expect(await screen.findByText('API')).toBeVisible()
   })
 })
+
+/** Query parameters of a mocked `/api/data/self` request. */
+type UsageRequestParams = {
+  start_timestamp: number
+  end_timestamp: number
+  default_time?: string
+}
+
+/**
+ * Request configs the mocked `api.get` received.
+ *
+ * `mockOverviewApi` only declares the URL parameter, so the call tuple is read
+ * through a cast instead of widening the shared mock for every overview suite.
+ */
+function usageRequests(
+  get: ReturnType<typeof mockOverviewApi>
+): UsageRequestParams[] {
+  const calls = get.mock.calls as unknown as [
+    string,
+    { params?: UsageRequestParams }?,
+  ][]
+  return calls
+    .filter(([url]) => url === '/api/data/self')
+    .map(([, config]) => config?.params ?? ({} as UsageRequestParams))
+}
+
+/** The `/api/data/self` request carrying the given bucket granularity. */
+function findUsageParams(
+  get: ReturnType<typeof mockOverviewApi>,
+  defaultTime: string
+): UsageRequestParams {
+  const params = usageRequests(get).find(
+    (item) => item.default_time === defaultTime
+  )
+  if (!params) {
+    throw new Error(
+      `no /api/data/self request carried default_time=${defaultTime}`
+    )
+  }
+  return params
+}

@@ -17,10 +17,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 /**
- * PRD ac-13 (token half): every one of the ten flavors has an opaque surface
- * stack, the two Planetarium flavors declare their own warm-paper / deep-space
- * values, the other eight derive theirs from their existing palette without
- * redefining it, and no card-glow token ever appears.
+ * PRD ac-13 (token half): every one of the twelve flavors has an opaque surface
+ * stack, the four explicitly authored flavors (the two Planetarium ones and the
+ * two Terracotta ones) declare their own warm-paper / deep-space / clay values,
+ * the other eight derive theirs from their existing palette without redefining
+ * it, and no card-glow token ever appears.
  *
  * The stylesheets are static contracts, so the suite parses them instead of
  * rendering: jsdom cannot compute `color-mix()` or cascade `html[data-theme-*]`
@@ -45,15 +46,27 @@ const FLAVORS = [
   'storm',
   'night',
   'moon',
+  'terracotta-day',
+  'terracotta-night',
 ] as const
 
-const FLAVOR_SET = new Set<string>(FLAVORS)
 const PLANETARIUM_FLAVORS: readonly string[] = [
   'planetarium-day',
   'planetarium-night',
 ]
+/**
+ * Flavors that author their own surface stack instead of joining the shared
+ * derived selector group at the end of `theme-presets.css` — the Terracotta
+ * pair is commented there as "authored explicitly (like the two Planetarium
+ * flavors)". Everything else is derived.
+ */
+const EXPLICIT_SURFACE_FLAVORS: readonly string[] = [
+  ...PLANETARIUM_FLAVORS,
+  'terracotta-day',
+  'terracotta-night',
+]
 const DERIVED_FLAVORS: readonly string[] = FLAVORS.filter(
-  (flavor) => !PLANETARIUM_FLAVORS.includes(flavor)
+  (flavor) => !EXPLICIT_SURFACE_FLAVORS.includes(flavor)
 )
 
 /** Opaque layer tokens every flavor must define. */
@@ -329,6 +342,21 @@ describe('card face opacity preference', () => {
 })
 
 describe('flavor surface coverage', () => {
+  it('lists exactly the flavors the stylesheet declares', () => {
+    // Drift guard: `FLAVORS` is a hand-written fixture, and a flavor added to
+    // `theme-presets.css` without a line here would silently skip every
+    // per-flavor contract below (the Terracotta pair did exactly that).
+    const declared = new Set(
+      presetsBlocks.flatMap((block) =>
+        block.selectors
+          .map((selector) => flavorOf(selector))
+          .filter((flavor): flavor is string => flavor !== null)
+      )
+    )
+
+    expect([...declared].sort()).toEqual([...FLAVORS].sort())
+  })
+
   it.each(FLAVORS)('%s defines every opaque surface token', (flavor) => {
     const declarations = flavorDeclarations(presetsBlocks, flavor)
 
@@ -344,8 +372,8 @@ describe('flavor surface coverage', () => {
     }
   })
 
-  it.each(PLANETARIUM_FLAVORS)(
-    '%s declares explicit warm-paper / deep-space values',
+  it.each(EXPLICIT_SURFACE_FLAVORS)(
+    '%s declares its surface stack as authored opaque hex values',
     (flavor) => {
       const ownBlock = presetsBlocks.find((block) =>
         block.selectors.some((selector) => flavorOf(selector) === flavor)
@@ -378,7 +406,7 @@ describe('derived flavors', () => {
       block.selectors.some((selector) => flavorOf(selector) === 'mocha')
   )
 
-  it('covers all eight non-Planetarium flavors with one shared selector group', () => {
+  it('covers all eight derived flavors with one shared selector group', () => {
     expect(sharedGroup).toBeDefined()
     const covered = sharedGroup?.selectors
       .map((selector) => flavorOf(selector))
@@ -406,19 +434,25 @@ describe('derived flavors', () => {
     }
   })
 
-  it('sits after the ten palette blocks so it cannot override Planetarium', () => {
+  it('sits after the palette blocks of the flavors it derives from', () => {
+    // The group has to come after the palette block of every flavor it targets,
+    // otherwise that palette block would win the cascade and the derived
+    // surface stack would never apply. It targets only the derived flavors: the
+    // explicitly authored families declare their own stack and are kept out of
+    // this group by the set-equality case above, so where they sit is
+    // irrelevant (the Terracotta blocks are appended after this group).
     const paletteBlockIndexes = presetsBlocks
       .filter(
         (block) =>
           block.declarations.has('--background') &&
           block.selectors.some((selector) => {
             const flavor = flavorOf(selector)
-            return flavor !== null && FLAVOR_SET.has(flavor)
+            return flavor !== null && DERIVED_FLAVORS.includes(flavor)
           })
       )
       .map((block) => block.index)
 
-    expect(paletteBlockIndexes.length).toBe(FLAVORS.length)
+    expect(paletteBlockIndexes.length).toBe(DERIVED_FLAVORS.length)
     expect(sharedGroup?.index ?? 0).toBeGreaterThan(
       Math.max(...paletteBlockIndexes)
     )

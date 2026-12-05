@@ -19,6 +19,12 @@ For commercial licensing, please contact support@quantumnous.com
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
+import {
+  CHART_LEGEND_DOT_CLASS,
+  CHART_LEGEND_ITEM_GAP_CLASS,
+  CHART_LEGEND_LABEL_CLASS,
+} from './legend-style'
+
 /** One series the legend can show/hide. */
 export interface ChartLegendItem {
   /** Series name: rendered as the label and reported back through `onToggle`. */
@@ -84,14 +90,16 @@ export function ChartLegend(props: ChartLegendProps) {
             className={cn(
               // `h-auto` keeps the chip on the caption's line box instead of the
               // button's fixed control height.
-              'h-auto gap-1.5 px-1.5 py-0.5 text-xs font-normal',
+              'h-auto px-1.5 py-0.5 font-normal',
+              CHART_LEGEND_ITEM_GAP_CLASS,
+              CHART_LEGEND_LABEL_CLASS,
               visible ? 'text-foreground' : 'text-muted-foreground'
             )}
           >
             <span
               aria-hidden='true'
               className={cn(
-                'size-2 shrink-0 rounded-full',
+                CHART_LEGEND_DOT_CLASS,
                 visible ? 'opacity-100' : 'opacity-45'
               )}
               style={{ backgroundColor: item.color }}

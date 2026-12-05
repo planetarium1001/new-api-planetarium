@@ -221,7 +221,7 @@ describe('admin-provided footer html', () => {
 
 describe('combined source / license entry (ac-10 / 0.0.8 feedback)', () => {
   const SOURCE_REPOSITORY_URL =
-    'https://github.com/planetarium1001/new-api-planetarium/tree/planetarium/v0.1.0-rc.6'
+    'https://github.com/planetarium1001/new-api-planetarium/tree/planetarium/v0.1.0-rc.7'
   const COMBINED_ENTRY = /Source code \/ License/
 
   it('renders one external entry naming both the source and the license', () => {
@@ -245,15 +245,15 @@ describe('combined source / license entry (ac-10 / 0.0.8 feedback)', () => {
   })
 
   it('keeps the running version machine-readable without printing it', () => {
-    renderFooter({ version: '0.1.0-rc.6+up.080997b' })
+    renderFooter({ version: '0.1.0-rc.7+up.080997b' })
 
     const entry = screen.getByRole('link', { name: COMBINED_ENTRY })
     expect(entry).toHaveAttribute(
       'data-source-version',
-      'v0.1.0-rc.6+up.080997b'
+      'v0.1.0-rc.7+up.080997b'
     )
     // 0.0.8 UX feedback: the version is no longer rendered as text.
-    expect(entry).not.toHaveTextContent('v0.1.0-rc.6')
+    expect(entry).not.toHaveTextContent('v0.1.0-rc.7')
     expect(entry.querySelector('.font-mono')).toBeNull()
   })
 
@@ -262,7 +262,7 @@ describe('combined source / license entry (ac-10 / 0.0.8 feedback)', () => {
 
     expect(screen.getByRole('link', { name: COMBINED_ENTRY })).toHaveAttribute(
       'data-source-version',
-      'v0.1.0-rc.6'
+      'v0.1.0-rc.7'
     )
   })
 

@@ -18,8 +18,8 @@ For commercial licensing, please contact support@quantumnous.com
 */
 /**
  * Reduce the machine version served by `/api/status`
- * (`v0.1.0-rc.6+up.080997b`) to the release version people read
- * (`0.1.0-rc.6`): drop the `v` prefix and the `+up.<baseline>` build metadata.
+ * (`v0.1.0-rc.7+up.080997b`) to the release version people read
+ * (`0.1.0-rc.7`): drop the `v` prefix and the `+up.<baseline>` build metadata.
  *
  * Returns `null` when there is no meaningful short form — empty or blank input,
  * or the backend's `unknown` placeholder. Callers must render nothing in that

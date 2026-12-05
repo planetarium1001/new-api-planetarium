@@ -26,6 +26,7 @@ export {
   saveChartPreferences,
   buildDefaultDashboardFilters,
 } from './filters'
+export { clampRangeDays } from './range-clamp'
 export {
   getLatencyColorClass,
   testUrlLatency,

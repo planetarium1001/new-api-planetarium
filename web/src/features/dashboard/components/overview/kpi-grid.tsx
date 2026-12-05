@@ -116,6 +116,9 @@ export function KpiGrid(props: KpiGridProps) {
           error={props.usageError}
           sparkline={quotaSparkline}
         />
+        {/* The chip is the account's lifetime request count while the figure is
+         * today's; a "Since midnight" footnote under both read as a mismatch, so
+         * this tile keeps the chip alone (PRD 20261205-03 ac-1). */}
         <StatTile
           asGroup
           label={t("Today's requests")}
@@ -123,7 +126,6 @@ export function KpiGrid(props: KpiGridProps) {
           badge={t('Total requests: {{count}}', {
             count: formatQuantity(props.requestCount),
           })}
-          note={t('Since midnight')}
           icon={Activity}
           loading={usageLoading}
           error={props.usageError}
